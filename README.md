@@ -224,10 +224,10 @@ O repositório é público: **tudo** que for commitado (inclusive o histórico) 
   - **pre-commit**: confere tudo que está preparado para o commit;
   - **commit-msg**: confere a mensagem do commit;
   - **pre-push**: confere **cada commit** que vai ser enviado (autor, mensagem e tudo que ele acrescenta, mesmo que tenha sido apagado num commit seguinte).
-  Qualquer achado cancela o commit/envio. O que é procurado: palavras da lista proibida, e-mail que não seja o "noreply", CPF, token/chave, caminho de pasta do computador, autor diferente do noreply, `NOTAS.md` e versão desatualizada do index.html.
+  Qualquer achado cancela o commit/envio. O que é procurado: **imagens e outros arquivos binários** (prints, fotos, PDF…) fora da lista permitida (só as imagens do Leaflet e o `icone.svg` do site), palavras da lista proibida, e-mail que não seja o "noreply", CPF, token/chave, caminho de pasta do computador, autor diferente do noreply, `NOTAS.md` e versão desatualizada do index.html.
 - **A lista proibida não vai para o repositório**: fica em `<pasta do usuário>/.tem-aqui/proibidas.txt`; as mensagens de erro dizem só **onde** está o problema, nunca **qual** palavra (para a lista não vazar em print).
 - O Git deixa pular as travas com `--no-verify`: não usar. Mesmo assim, se um commit passar sem a trava do commit, a trava do envio segura (testado).
-- Teste das travas: `node ferramentas/testar-travas.js` (cópia temporária com um "GitHub" falso local; 9 casos: palavra proibida, e-mail pessoal, mensagem, autor, NOTAS.md, commit que pulou a trava, e os casos limpos passando).
+- Teste das travas: `node ferramentas/testar-travas.js` (cópia temporária com um "GitHub" falso local; 13 casos: palavra proibida, e-mail pessoal, mensagem, autor, NOTAS.md, print/imagem, imagem com nome do Leaflet em outra pasta, PDF, imagem e texto que pularam a trava do commit, e os casos limpos passando).
 
 ## Tecnologias e fontes
 

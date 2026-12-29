@@ -3,7 +3,7 @@
 //   node ferramentas/verificar-publico.js --staged     -> o que esta' preparado para o commit (conteudo do indice do Git)   [trava pre-commit]
 //   node ferramentas/verificar-publico.js --mensagem <arquivo>  -> a mensagem do commit                                   [trava commit-msg]
 //   node ferramentas/verificar-publico.js --push       -> cada commit que vai ser enviado: autor, mensagem e tudo que ele acrescenta [trava pre-push]
-// Confere: palavras proibidas (lista guardada FORA do repositorio), e-mails que nao sejam noreply, CPF, tokens/chaves,
+// Confere: imagens/binarios fora da lista permitida (prints e fotos nao entram), palavras proibidas (lista guardada FORA do repositorio), e-mails que nao sejam noreply, CPF, tokens/chaves,
 // caminhos de pasta do computador, autor dos commits (tem de ser o noreply do GitHub), NOTAS.md fora do Git,
 // e versoes do index.html em dia. Nunca mostra a palavra encontrada, so' onde (para a lista nao vazar em print/log).
 // Lista de palavras: arquivo indicado em TEM_AQUI_PROIBIDAS ou, por padrao, <pasta do usuario>/.tem-aqui/proibidas.txt
@@ -45,6 +45,14 @@ function conferirTexto(txt, onde) {
   }
 }
 const ehBinario = buf => buf.includes(0);
+// imagens e outros arquivos binarios (print, foto, PDF...) so' entram se estiverem nesta lista: os do Leaflet e o icone do site
+const PERMITIDOS = [/^vendor\/leaflet\/images\/[a-z0-9-]+\.png$/, /^icone\.svg$/];
+const EXT_IMAGEM = /\.(png|jpe?g|gif|webp|bmp|heic|heif|tiff?|ico|svg|avif)$/i;
+function conferirArquivo(rel, buf, onde) {
+  const permitido = PERMITIDOS.some(re => re.test(rel));
+  if (!permitido && (EXT_IMAGEM.test(rel) || ehBinario(buf))) problemas.push(onde + ': imagem ou arquivo binário fora da lista permitida (print, foto, PDF... não entram no repositório)');
+  if (!ehBinario(buf) && buf.length < 5e6) conferirTexto(buf.toString('utf8'), onde);
+}
 const conferirAutor = (nome, email, onde) => {
   if (!/@users\.noreply\.github\.com$/.test(email)) problemas.push(onde + ': e-mail do autor não é o "noreply" do GitHub');
   conferirTexto(nome + '\n' + email, onde + ' (autor)');
@@ -69,8 +77,7 @@ if (modo === '--mensagem') {
       // tudo que o commit acrescenta (o historico guarda mesmo se for apagado depois)
       for (const arq of git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', '--diff-filter=AM', sha).split('\n').filter(Boolean)) {
         if (arq === 'NOTAS.md') problemas.push('commit ' + curto + ': contém NOTAS.md (documento interno)');
-        const buf = gitBuf('show', sha + ':' + arq);
-        if (!ehBinario(buf) && buf.length < 5e6) conferirTexto(buf.toString('utf8'), 'commit ' + curto + ' ' + arq);
+        conferirArquivo(arq, gitBuf('show', sha + ':' + arq), 'commit ' + curto + ' ' + arq);
       }
     }
   }
@@ -84,8 +91,7 @@ if (modo === '--mensagem') {
   for (const rel of arquivos) {
     let buf;
     try { buf = doIndice ? gitBuf('show', ':' + rel) : fs.readFileSync(path.join(RAIZ, rel)); } catch { continue; }   // apagado
-    if (ehBinario(buf) || buf.length > 5e6) continue;                      // imagens
-    conferirTexto(buf.toString('utf8'), rel);
+    conferirArquivo(rel, buf, rel);
   }
   if (arquivos.includes('NOTAS.md')) problemas.push('NOTAS.md (documento interno) está para ir para o repositório');
   // versoes dos .js/.css no index.html em dia (senao o navegador pode misturar arquivo novo com antigo)

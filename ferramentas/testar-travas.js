@@ -57,6 +57,33 @@ try {
   checa('commit com NOTAS.md (forçado): bloqueado', !ok(r), saida(r));
   git('rm', '-q', '--cached', 'NOTAS.md'); fs.rmSync(path.join(copia, 'NOTAS.md'));
 
+  // prints, fotos e outros binarios: so' os do Leaflet e o icone do site podem entrar
+  const PNG_FALSO = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+  fs.writeFileSync(path.join(copia, 'print-da-tela.png'), PNG_FALSO);
+  git('add', 'print-da-tela.png');
+  r = git('commit', '-q', '-m', 'teste imagem');
+  checa('commit com um print (imagem): bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'print-da-tela.png'); fs.rmSync(path.join(copia, 'print-da-tela.png'));
+
+  fs.mkdirSync(path.join(copia, 'fotos'), { recursive: true });
+  fs.writeFileSync(path.join(copia, 'fotos', 'marker-icon.png'), PNG_FALSO);
+  git('add', 'fotos/marker-icon.png');
+  r = git('commit', '-q', '-m', 'teste imagem com nome do leaflet');
+  checa('imagem com nome igual ao do Leaflet, mas em outra pasta: bloqueada', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'fotos/marker-icon.png'); fs.rmSync(path.join(copia, 'fotos'), { recursive: true });
+
+  fs.writeFileSync(path.join(copia, 'documento.pdf'), Buffer.from('%PDF-1.4\n\0\0binario'));
+  git('add', 'documento.pdf');
+  r = git('commit', '-q', '-m', 'teste pdf');
+  checa('commit com arquivo binário (PDF): bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'documento.pdf'); fs.rmSync(path.join(copia, 'documento.pdf'));
+
+  fs.writeFileSync(path.join(copia, 'foto.jpg'), PNG_FALSO);
+  git('add', 'foto.jpg'); git('commit', '-q', '--no-verify', '-m', 'imagem que pulou a trava');
+  r = git('push', '-q', 'origin', 'HEAD:main');
+  checa('envio com imagem que pulou a trava do commit: bloqueado', !ok(r), saida(r));
+  git('reset', '-q', '--hard', 'HEAD~1');
+
   // se alguem pular a trava do commit (--no-verify), a trava do envio ainda segura
   fs.writeFileSync(path.join(copia, 'escondido.txt'), 'oi ' + proibida + '\n');
   git('add', 'escondido.txt'); git('commit', '-q', '--no-verify', '-m', 'pulou a trava');
