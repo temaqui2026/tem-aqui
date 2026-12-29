@@ -6,7 +6,11 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const RAIZ = path.join(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-travas-'));
 const remoto = path.join(tmp, 'github-falso.git'), copia = path.join(tmp, 'copia');
-const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '' };
+// lista proibida do teste: a do usuario + um telefone 'pessoal' de mentira (em formato diferente do que vai no arquivo)
+const listaOriginal = process.env.TEM_AQUI_PROIBIDAS || path.join(os.homedir(), '.tem-aqui', 'proibidas.txt');
+const listaTeste = path.join(tmp, 'proibidas-teste.txt');
+fs.writeFileSync(listaTeste, fs.readFileSync(listaOriginal, 'utf8') + String.fromCharCode(10) + '(00) 97777-6655' + String.fromCharCode(10));
+const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', TEM_AQUI_PROIBIDAS: listaTeste };
 const git = (...a) => spawnSync('git', a, { cwd: copia, encoding: 'utf8', env });
 const ok = (r) => r.status === 0;
 const resultados = [];
@@ -26,7 +30,9 @@ try {
   // a copia precisa do verificador e das ferramentas da pasta atual (podem ser mais novos que o ultimo commit)
   for (const f of ['verificar-publico.js', 'instalar-travas.js', 'carimbar-versao.js']) fs.copyFileSync(path.join(RAIZ, 'ferramentas', f), path.join(copia, 'ferramentas', f));
   execFileSync(process.execPath, [path.join(copia, 'ferramentas', 'instalar-travas.js')], { cwd: copia });
-  git('add', '-A'); git('commit', '-q', '-m', 'ferramentas atuais');
+  git('add', '-A');
+  const rAtuais = git('commit', '-q', '-m', 'ferramentas atuais');
+  checa('a cópia com as ferramentas atuais passa pela trava', ok(rAtuais), saida(rAtuais));
 
   let r = git('push', '-q', 'origin', 'HEAD:main');
   checa('enviar todo o histórico atual (todos os commits conferidos)', ok(r), saida(r));
@@ -101,6 +107,8 @@ try {
   casoLugar('lugar de fonte pública sem o link: bloqueado', { fonteUrl: undefined });
   casoLugar('lugar com nome de razão social (LTDA): bloqueado', { nome: 'Comercio Teste LTDA' });
   casoLugar('lugar com telefone estranho: bloqueado', { telefone: '123' });
+  casoLugar('lugar com telefone pessoal da lista proibida (outro formato): bloqueado', { whatsapp: '00977776655' });
+  casoLugar('cadastro pessoal sem a data da conferência: bloqueado', { fonte: 'cadastro', fonteUrl: undefined, conferido: null });
   fs.writeFileSync(path.join(copia, 'empresa.txt'), 'cnpj ' + ['12.345.678', '0001-99'].join(String.fromCharCode(47)) + '\n'   /* montado em partes: a trava bloquearia este arquivo */);
   git('add', 'empresa.txt');
   r = git('commit', '-q', '-m', 'teste cnpj');

@@ -22,6 +22,8 @@ if (!fs.existsSync(arqLista)) { console.error('PAROU: lista de palavras proibida
 if (path.resolve(arqLista).toLowerCase().startsWith(path.resolve(RAIZ).toLowerCase())) { console.error('PAROU: a lista de palavras proibidas não pode ficar dentro do repositório.'); process.exit(2); }
 const proibidas = fs.readFileSync(arqLista, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(semAcento);
 if (!proibidas.length) { console.error('PAROU: a lista de palavras proibidas está vazia.'); process.exit(2); }
+// numeros da lista (telefones pessoais, por exemplo): comparados so' pelos digitos, em qualquer formato, com ou sem 55/DDD
+const numerosProibidos = proibidas.map(p => p.replace(/\D/g, '')).filter(d => d.length >= 8);
 
 const PADROES = [
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'e-mail', m => /@users\.noreply\.github\.com$/.test(m) || /@(example|exemplo)\./.test(m)],
@@ -34,6 +36,10 @@ const PADROES = [
 // procura num texto; "onde" identifica o lugar (arquivo, commit...) sem mostrar o trecho achado
 function conferirTexto(txt, onde) {
   const plano = semAcento(txt), linhaDe = (t, i) => t.slice(0, i).split('\n').length;
+  for (const m of txt.matchAll(/\+?\d[\d\s().-]{6,}\d/g)) {
+    const d = m[0].replace(/\D/g, '');
+    if (d.length >= 8 && numerosProibidos.some(n => d.endsWith(n) || n.endsWith(d))) problemas.push(onde + ':' + linhaDe(txt, m.index) + ' número proibido (ex.: telefone pessoal)');
+  }
   for (const p of proibidas) {
     for (let i = plano.indexOf(p); i >= 0; i = plano.indexOf(p, i + 1)) {
       const antes = plano[i - 1] || ' ', depois = plano[i + p.length] || ' ';     // palavra inteira ("theory" nao conta)
@@ -77,6 +83,7 @@ function conferirLugares(txt, onde) {
     if (!l.id || ids.has(l.id)) problemas.push(qual + ': id vazio ou repetido'); ids.add(l.id);
     if (!FONTES.has(l.fonte)) problemas.push(qual + ': fonte não permitida');
     if (FONTES_COM_LINK.has(l.fonte) && !/^https:\/\//.test(l.fonteUrl || '')) problemas.push(qual + ': fonte pública sem o link de onde veio');
+    if (l.fonte === 'cadastro' && !/^\d{4}-\d{2}-\d{2}$/.test(l.conferido || '')) problemas.push(qual + ': cadastro pessoal precisa da data em que foi conferido no local (conferido: AAAA-MM-DD)');
     if (l.fonteUrl && SITES_PROIBIDOS.test(String(l.fonteUrl).replace(/^https?:\/\//, ''))) problemas.push(qual + ': fonte é o Google Maps ou cópia dele (proibido pelas regras do Google)');
     if (/\b(ltda|eireli|epp|s\/a|s\.a\.|me)\.?\s*$/i.test(l.nome || '')) problemas.push(qual + ': nome parece razão social (use o nome do estabelecimento)');
     for (const c of ['telefone', 'whatsapp']) if (l[c] != null && !/^\d{10,11}$/.test(String(l[c]))) problemas.push(qual + ': ' + c + ' tem de ter 10 ou 11 números');

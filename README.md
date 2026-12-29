@@ -225,7 +225,9 @@ O repositório é público: **tudo** que for commitado (inclusive o histórico) 
   - só os campos `id, nome, categoria, lat, lng, posicaoAproximada, endereco, horario, entrega, telefone, whatsapp, palavras, fonte, fonteUrl, conferido` (nada de CNPJ, razão social, e-mail, dono, avaliação ou comentário);
   - `fonte`: `cadastro` (conferido pessoalmente), `osm`, ou fonte pública oficial **com o link** (`site-oficial`, `rede-social-oficial` do próprio lugar, `cnes`); `exemplo` só nos dados de teste;
   - **nada copiado do Google Maps** nem de sites que copiam dele (as regras do Google proíbem);
-  - nome sem cara de razão social (LTDA, EIRELI, ME, EPP, S/A); telefone e WhatsApp comerciais com 10 ou 11 números; CNPJ escrito em qualquer arquivo também é bloqueado.
+  - nome sem cara de razão social (LTDA, EIRELI, ME, EPP, S/A); telefone e WhatsApp comerciais com 10 ou 11 números; CNPJ escrito em qualquer arquivo também é bloqueado;
+  - **números pessoais** (o seu telefone, por exemplo) colocados na lista proibida são bloqueados em qualquer formato (com ou sem DDD, espaço, traço ou parêntese);
+  - lugar de **conferência pessoal** (`fonte: cadastro`) precisa da data em que foi conferido no local (`conferido: AAAA-MM-DD`).
   - O que a trava não consegue saber (nome que é o nome de uma pessoa, lugar que funciona em casa) fica na **revisão antes de publicar**: esses lugares não entram.
   - Lugar que veio da internet aparece como "Dados da internet (fonte), a confirmar" e com "Posição no mapa aproximada" até ser conferido.
 - **Dados de terceiros**: só dados comerciais de estabelecimentos abertos ao público. Nada de cadastros oficiais com dados de pessoas (CNPJ/MEI com nome, endereço de casa ou e-mail), nem contagens tiradas deles.
@@ -237,7 +239,7 @@ O repositório é público: **tudo** que for commitado (inclusive o histórico) 
   Qualquer achado cancela o commit/envio. O que é procurado: **imagens e outros arquivos binários** (prints, fotos, PDF…) fora da lista permitida (só as imagens do Leaflet e o `icone.svg` do site), palavras da lista proibida, e-mail que não seja o "noreply", CPF, token/chave, caminho de pasta do computador, autor diferente do noreply, `NOTAS.md` e versão desatualizada do index.html.
 - **A lista proibida não vai para o repositório**: fica em `<pasta do usuário>/.tem-aqui/proibidas.txt`; as mensagens de erro dizem só **onde** está o problema, nunca **qual** palavra (para a lista não vazar em print).
 - O Git deixa pular as travas com `--no-verify`: não usar. Mesmo assim, se um commit passar sem a trava do commit, a trava do envio segura (testado).
-- Teste das travas: `node ferramentas/testar-travas.js` (cópia temporária com um "GitHub" falso local; 20 casos: palavra proibida, e-mail pessoal, mensagem, autor, NOTAS.md, print/imagem, imagem com nome do Leaflet em outra pasta, PDF, regras dos lugares (campo CNPJ, campo não permitido, Google Maps, fonte sem link, razão social, telefone estranho), CNPJ em qualquer arquivo, imagem e texto que pularam a trava do commit, e os casos limpos passando).
+- Teste das travas: `node ferramentas/testar-travas.js` (cópia temporária com um "GitHub" falso local; 23 casos: a cópia com as ferramentas atuais passa, palavra proibida, e-mail pessoal, mensagem, autor, NOTAS.md, print/imagem, imagem com nome do Leaflet em outra pasta, PDF, regras dos lugares (campo CNPJ, campo não permitido, Google Maps, fonte sem link, razão social, telefone estranho, telefone pessoal da lista em outro formato, cadastro pessoal sem data), CNPJ em qualquer arquivo, imagem e texto que pularam a trava do commit, e os casos limpos passando), CNPJ em qualquer arquivo, imagem e texto que pularam a trava do commit, e os casos limpos passando).
 
 ## Tecnologias e fontes
 
