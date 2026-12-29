@@ -220,6 +220,7 @@ O repositório é público: **tudo** que for commitado (inclusive o histórico) 
 - **Nenhum dado pessoal do dono do projeto**: nome, e-mail, telefone, endereço de casa, empresa onde trabalha, nomes de familiares, caminhos de pastas do computador. O repositório fica numa conta própria do projeto e os commits saem com o e-mail "noreply" dessa conta.
 - **Nenhuma informação de trabalho ou de empresa** (projetos, clientes, ferramentas internas).
 - **Nenhum segredo**: o token do cadastro fica só no celular; nada de senha ou chave em arquivo.
+- **Regra dos lugares:** só o que o **próprio estabelecimento mostra ao público**, o mesmo tipo de informação de um mapa: nome, endereço, telefone comercial, horário, se faz entrega. **Nunca** CNPJ, razão social, nem telefone ou e-mail pessoal do dono. A fonte nunca é o Google Maps (nem sites que copiam dele): é a página do próprio lugar, um cadastro público oficial do estabelecimento ou a conferência pessoal. Telefone que pode ser do dono (celular sem divulgação pelo próprio lugar) não entra.
 - **Lugares cadastrados** (conferido pela trava em cada `cidades/*/lugares.json`):
   - só os campos `id, nome, categoria, lat, lng, posicaoAproximada, endereco, horario, entrega, telefone, whatsapp, palavras, fonte, fonteUrl, conferido` (nada de CNPJ, razão social, e-mail, dono, avaliação ou comentário);
   - `fonte`: `cadastro` (conferido pessoalmente), `osm`, ou fonte pública oficial **com o link** (`site-oficial`, `rede-social-oficial` do próprio lugar, `cnes`); `exemplo` só nos dados de teste;
