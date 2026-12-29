@@ -12,7 +12,8 @@ http.createServer((req, res) => {
   if (!arq.startsWith(RAIZ) || BLOQUEADOS.test(rel)) { res.writeHead(404); return res.end('não encontrado'); }
   fs.readFile(arq, (erro, dados) => {
     if (erro) { res.writeHead(404); return res.end('não encontrado'); }
-    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    // TEM_AQUI_CACHE=600 imita o GitHub Pages (guardar por 10 min); sem ela, sempre pergunta ao servidor
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': process.env.TEM_AQUI_CACHE ? 'max-age=' + Number(process.env.TEM_AQUI_CACHE) : 'no-cache' });
     res.end(dados);
   });
 }).listen(PORTA, '127.0.0.1', () => console.log('Tem Aqui? em http://localhost:' + PORTA + '/  (Ctrl+C para parar)'));

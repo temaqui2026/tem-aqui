@@ -24,7 +24,7 @@ async function main() {
   // teste local: copia do site numa pasta temporaria com uma 2a cidade ficticia (para testar a troca de cidade sem mexer no projeto)
   const copia = URL_SITE ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-copia-'));
   if (copia) {
-    for (const item of ['index.html', 'icone.svg', 'css', 'js', 'vendor', 'categorias.json', 'cidades.json', 'cidades']) fs.cpSync(path.join(RAIZ, item), path.join(copia, item), { recursive: true });
+    for (const item of ['index.html', 'icone.svg', 'versao.json', 'css', 'js', 'vendor', 'categorias.json', 'cidades.json', 'cidades']) fs.cpSync(path.join(RAIZ, item), path.join(copia, item), { recursive: true });
     const lista = JSON.parse(fs.readFileSync(path.join(copia, 'cidades.json'), 'utf8'));
     lista.cidades.push('cidade-teste');
     fs.writeFileSync(path.join(copia, 'cidades.json'), JSON.stringify(lista));

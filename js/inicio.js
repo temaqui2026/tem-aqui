@@ -54,10 +54,12 @@ function ligarCategorias() {
 }
 
 (async function iniciar() {
+  conferirVersao();   // em paralelo: se o servidor tiver versao mais nova, a pagina se atualiza sozinha
   try {
     await carregarBase();
     await carregarCidade(cidadeInicial().id);
   } catch (e) {
+    if (await atualizarPagina('erro ao carregar os dados: ' + e.message)) return;   // pagina antiga do cache? tenta a nova uma vez
     document.getElementById('resumo').textContent = 'Erro ao carregar os dados: ' + e.message;
     return;
   }
