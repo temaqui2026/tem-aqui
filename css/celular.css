@@ -1,0 +1,11 @@
+/* Celular: mapa em cima, lista embaixo */
+@media (max-width: 760px) {
+  .topo { flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .marca { font-size: 20px; }
+  .busca { order: 3; flex-basis: 100%; max-width: none; }
+  .filtros { padding: 8px 12px; }
+  .conteudo { flex-direction: column; }
+  .mapa { flex: none; height: 42vh; order: 1; }
+  .painel { order: 2; width: auto; flex: 1; border-right: 0; border-top: 1px solid #e3e7ee; }
+  .item { padding: 12px; }
+}

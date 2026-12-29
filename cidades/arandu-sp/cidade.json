@@ -1,0 +1,8 @@
+{
+  "nome": "Arandu",
+  "uf": "SP",
+  "ibge": "3503109",
+  "centro": [-23.1345, -49.0546],
+  "zoom": 15,
+  "fonteCentro": "OpenStreetMap (place=village)"
+}

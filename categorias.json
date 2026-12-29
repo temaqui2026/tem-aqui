@@ -1,0 +1,20 @@
+[
+  { "id": "supermercado", "nome": "Supermercado", "icone": "🛒", "cor": "#1e88e5", "osm": ["shop=supermarket"], "cnae": ["4711-3/01", "4711-3/02"], "palavras": ["mercado", "compras"] },
+  { "id": "mercearia", "nome": "Mercearia", "icone": "🏪", "cor": "#5e35b1", "osm": ["shop=convenience"], "cnae": ["4712-1/00", "4729-6/99"], "palavras": ["minimercado", "armazém", "emporio"] },
+  { "id": "padaria", "nome": "Padaria", "icone": "🥖", "cor": "#a1662f", "osm": ["shop=bakery"], "cnae": ["4721-1/01", "4721-1/02", "1091-1/02"], "palavras": ["pão", "confeitaria", "bolo"] },
+  { "id": "acougue", "nome": "Açougue", "icone": "🥩", "cor": "#c62828", "osm": ["shop=butcher"], "cnae": ["4722-9/01"], "palavras": ["carne", "frango", "linguiça"] },
+  { "id": "peixaria", "nome": "Peixaria", "icone": "🐟", "cor": "#00838f", "osm": ["shop=seafood"], "cnae": ["4722-9/02"], "palavras": ["peixe"] },
+  { "id": "hortifruti", "nome": "Hortifrúti", "icone": "🥦", "cor": "#2e7d32", "osm": ["shop=greengrocer"], "cnae": ["4724-5/00"], "palavras": ["verdura", "legume", "fruta", "sacolão", "quitanda"] },
+  { "id": "bebidas", "nome": "Bebidas", "icone": "🍺", "cor": "#f9a825", "osm": ["shop=beverages"], "cnae": ["4723-7/00"], "palavras": ["distribuidora", "cerveja", "refrigerante", "água", "gelo"] },
+  { "id": "farmacia", "nome": "Farmácia", "icone": "💊", "cor": "#d81b60", "osm": ["amenity=pharmacy"], "cnae": ["4771-7/01", "4771-7/02", "4771-7/03"], "palavras": ["remédio", "drogaria", "medicamento"] },
+  { "id": "pet", "nome": "Pet shop / veterinário", "icone": "🐾", "cor": "#6d4c41", "osm": ["shop=pet", "amenity=veterinary"], "cnae": ["4789-0/04", "7500-1/00"], "palavras": ["ração", "veterinário", "cachorro", "gato"] },
+  { "id": "posto", "nome": "Posto de combustível", "icone": "⛽", "cor": "#37474f", "osm": ["amenity=fuel"], "cnae": ["4731-8/00"], "palavras": ["gasolina", "etanol", "álcool", "diesel", "combustível"] },
+  { "id": "restaurante", "nome": "Restaurante", "icone": "🍽️", "cor": "#ef6c00", "osm": ["amenity=restaurant"], "cnae": ["5611-2/01"], "palavras": ["almoço", "comida", "marmita", "self-service"] },
+  { "id": "lanchonete", "nome": "Lanchonete / bar", "icone": "🍔", "cor": "#ff7043", "osm": ["amenity=fast_food", "amenity=bar"], "cnae": ["5611-2/03", "5611-2/04", "5611-2/05"], "palavras": ["lanche", "pastel", "pizza", "bar", "salgado"] },
+  { "id": "construcao", "nome": "Material de construção", "icone": "🧱", "cor": "#8d6e63", "osm": ["shop=hardware", "shop=doityourself"], "cnae": ["4744-0/01", "4744-0/03", "4744-0/05", "4744-0/99", "4742-3/00"], "palavras": ["ferragem", "cimento", "tinta", "elétrica", "hidráulica"] },
+  { "id": "salao", "nome": "Salão / barbearia", "icone": "💇", "cor": "#8e24aa", "osm": ["shop=hairdresser"], "cnae": ["9602-5/01", "9602-5/02"], "palavras": ["cabeleireiro", "barbeiro", "manicure", "corte"] },
+  { "id": "oficina", "nome": "Oficina mecânica", "icone": "🔧", "cor": "#546e7a", "osm": ["shop=car_repair"], "cnae": ["4520-0/01", "4520-0/05"], "palavras": ["mecânico", "borracharia", "pneu", "carro", "moto"] },
+  { "id": "roupas", "nome": "Roupas / calçados", "icone": "👕", "cor": "#3949ab", "osm": ["shop=clothes", "shop=shoes"], "cnae": ["4781-4/00", "4782-2/01"], "palavras": ["roupa", "calçado", "sapato", "loja"] },
+  { "id": "cosmeticos", "nome": "Cosméticos / perfumaria", "icone": "💄", "cor": "#ec407a", "osm": ["shop=cosmetics"], "cnae": ["4772-5/00"], "palavras": ["perfume", "maquiagem"] },
+  { "id": "papelaria", "nome": "Papelaria", "icone": "✏️", "cor": "#0277bd", "osm": ["shop=stationery"], "cnae": ["4761-0/03"], "palavras": ["caderno", "xerox", "material escolar"] }
+]

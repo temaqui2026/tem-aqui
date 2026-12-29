@@ -6,22 +6,23 @@ Buscador de estabelecimentos de uma cidade: a tela inicial é o mapa da cidade c
 - **Grátis**: publicado no GitHub Pages; abre no celular como app ("Adicionar à Tela de Início"), com GPS.
 - **Cadastro pelo celular**: dá para cadastrar e corrigir lugares direto do celular, sem servidor e sem banco de dados.
 
-> Situação (28/12/2026): **planejamento**. Este README registra o levantamento e as decisões. Nada foi programado ainda.
+> Situação (29/12/2026): **etapa 1 pronta** (mapa, busca, filtros, lista, "aberto agora", "perto de mim"), com **lugares fictícios de exemplo**. Próximo: cadastro pelo celular (etapa 2).
 
 ## Índice
 
 1. [Levantamento (medido)](#levantamento-medido)
 2. [Decisões](#decisões)
 3. [Como vai funcionar](#como-vai-funcionar)
-4. [Estrutura de pastas (planejada)](#estrutura-de-pastas-planejada)
-5. [Dados de um lugar](#dados-de-um-lugar)
-6. [Categorias](#categorias)
-7. [Cadastro pelo celular](#cadastro-pelo-celular)
-8. [Publicação (GitHub Pages)](#publicação-github-pages)
-9. [Privacidade: o que nunca entra no repositório](#privacidade-o-que-nunca-entra-no-repositório)
-10. [Tecnologias e fontes](#tecnologias-e-fontes)
-11. [Regras de uso dos serviços gratuitos](#regras-de-uso-dos-serviços-gratuitos)
-12. [Etapas](#etapas)
+4. [Estrutura de pastas](#estrutura-de-pastas)
+5. [Rodar e testar no computador](#rodar-e-testar-no-computador)
+6. [Dados de um lugar](#dados-de-um-lugar)
+7. [Categorias](#categorias)
+8. [Cadastro pelo celular](#cadastro-pelo-celular)
+9. [Publicação (GitHub Pages)](#publicação-github-pages)
+10. [Privacidade: o que nunca entra no repositório](#privacidade-o-que-nunca-entra-no-repositório)
+11. [Tecnologias e fontes](#tecnologias-e-fontes)
+12. [Regras de uso dos serviços gratuitos](#regras-de-uso-dos-serviços-gratuitos)
+13. [Etapas](#etapas)
 
 ## Levantamento (medido)
 
@@ -77,28 +78,48 @@ Descartado. As regras do Google Maps Platform proíbem guardar nomes e endereço
 - **Funciona sem internet**: a lista e o mapa já vistos ficam guardados no celular.
 - **Cidade genérica**: `cidades/<cidade>/cidade.json` (nome, centro e zoom do mapa) + `lugares.json`; a cidade ativa vem de um arquivo de configuração.
 
-## Estrutura de pastas (planejada)
+## Estrutura de pastas
 
 ```
 tem-aqui/
-  index.html                  página (busca, mapa, lista, cadastro)
-  css/  js/                   um arquivo por assunto
-  vendor/leaflet/             biblioteca do mapa guardada no repositório
-  manifest.json, sw.js        app na tela inicial e uso sem internet
+  index.html                  página (busca, filtros, lista e mapa)
+  icone.svg                   ícone da aba
+  css/pagina.css              visual (computador)
+  css/celular.css             ajustes para tela estreita (mapa em cima, lista embaixo)
+  js/horario.js               leitor do horário (opening_hours) e "aberto agora"
+  js/texto.js                 busca sem acento, distância, escapar HTML
+  js/dados.js                 carrega cidade ativa, categorias e lugares
+  js/mapa.js                  mapa, ícones por categoria, "você está aqui"
+  js/busca.js                 filtros e ordem da lista
+  js/lista.js                 lista e balão de cada lugar
+  js/inicio.js                liga tudo (botões, busca, GPS)
+  vendor/leaflet/             Leaflet 1.9.4 (igual ao oficial) + LICENSE
   cidade-ativa.json           qual cidade abre
-  categorias.json             categorias, ícones e CNAEs de cada uma
+  categorias.json             categorias: nome, ícone, cor, palavras de busca, OpenStreetMap e CNAE
   cidades/
     arandu-sp/
-      cidade.json             nome, centro do mapa, zoom, código IBGE
-      lugares.json            lugares confirmados (o que o buscador mostra)
+      cidade.json             nome, centro do mapa (do OpenStreetMap), zoom, código IBGE
+      lugares.json            lugares (hoje: 12 fictícios de exemplo)
   ferramentas/
-    importar-osm.js           traz lugares do OpenStreetMap para a cidade
+    servidor-local.js         servidor só para testar no computador
+    testar-horario.js         testes do leitor de horário
+    testar-pagina.js          teste da página no Edge invisível (PC e celular)
     verificar-publico.js      procura informação pessoal antes de publicar
 ```
 
+Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (etapa 3).
+
+## Rodar e testar no computador
+
+- Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
+- Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
+- Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 14 verificações no computador e 14 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, erros no console).
+- Antes de publicar: `node ferramentas/verificar-publico.js` (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
+
 ## Dados de um lugar
 
-Um item de `lugares.json` (exemplo fictício):
+Um item de `lugares.json` (exemplo fictício; os lugares de exemplo têm `"fonte": "exemplo"` e aparecem marcados como fictícios):
 
 ```json
 {

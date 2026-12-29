@@ -1,0 +1,44 @@
+// Lista de resultados e o resumo de cada lugar (usado na lista e, mais curto, no balao do mapa)
+function htmlResumo(lugar, estado, noMapa) {
+  const cat = DADOS.porCategoria[lugar.categoria] || { nome: lugar.categoria, icone: '📍' };
+  const tel = soNumeros(lugar.telefone), zap = soNumeros(lugar.whatsapp);
+  const botoes = [
+    tel && '<a class="botao" href="tel:' + tel + '">📞 Ligar</a>',
+    zap && '<a class="botao zap" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener">💬 WhatsApp</a>',
+    '<a class="botao" href="https://www.google.com/maps/dir/?api=1&amp;destination=' + lugar.lat + ',' + lugar.lng + '" target="_blank" rel="noopener">🧭 Como chegar</a>'
+  ].filter(Boolean).join('');
+  const dias = Horario.resumo(lugar.horario);
+  return '<div class="resumo-lugar">' +
+    (noMapa ? '<strong class="nome">' + esc(lugar.nome) + '</strong>' : '') +
+    '<div class="linha cat">' + esc(cat.icone) + ' ' + esc(cat.nome) + '</div>' +
+    '<div class="linha estado ' + (estado.aberto === true ? 'aberto' : estado.aberto === false ? 'fechado' : 'sem') + '">' + esc(estado.texto) + '</div>' +
+    (lugar.entrega === true ? '<div class="linha">🛵 Faz entrega</div>' : lugar.entrega === false ? '<div class="linha sutil">Não faz entrega</div>' : '') +
+    (lugar.endereco ? '<div class="linha sutil">' + esc(lugar.endereco) + '</div>' : '') +
+    (dias && !noMapa ? '<details class="dias"><summary>Horários da semana</summary><table>' + dias.map(d => '<tr><td>' + esc(d.dia) + '</td><td>' + esc(d.faixas) + '</td></tr>').join('') + '</table></details>' : '') +
+    '<div class="botoes">' + botoes + '</div>' +
+    (lugar.fonte === 'exemplo' && !noMapa ? '<div class="linha exemplo">Lugar fictício de exemplo</div>' : '') +
+    '</div>';
+}
+
+function desenharLista(itens) {
+  const ul = document.getElementById('lista');
+  const total = DADOS.lugares.length;
+  document.getElementById('resumo').textContent = itens.length === total
+    ? total + (total === 1 ? ' lugar cadastrado' : ' lugares cadastrados')
+    : itens.length + ' de ' + total + ' lugares';
+  if (!itens.length) {
+    ul.innerHTML = '<li class="vazio">Nada encontrado com essa busca e esses filtros.</li>';
+    return;
+  }
+  ul.innerHTML = itens.map(({ lugar, estado, dist }) =>
+    '<li class="item" data-id="' + esc(lugar.id) + '" tabindex="0">' +
+      '<div class="titulo"><span class="nome">' + esc(lugar.nome) + '</span>' + (dist !== null && FILTRO.perto ? '<span class="dist">' + textoDistancia(dist) + '</span>' : '') + '</div>' +
+      htmlResumo(lugar, estado, false) +
+    '</li>').join('');
+}
+
+function destacarNaLista(id) {
+  document.querySelectorAll('.item.destaque').forEach(e => e.classList.remove('destaque'));
+  const li = document.querySelector('.item[data-id="' + CSS.escape(id) + '"]');
+  if (li) { li.classList.add('destaque'); li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
