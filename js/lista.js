@@ -2,13 +2,28 @@
 // de onde vieram os dados de um lugar que nao foi conferido pessoalmente
 const FONTE_TEXTO = { 'site-oficial': 'site oficial do lugar', 'rede-social-oficial': 'página oficial do lugar na rede social', cnes: 'cadastro oficial de saúde CNES', osm: 'OpenStreetMap' };
 
+// https://developers.google.com/maps/documentation/urls/get-started (busca recomendada: nome + endereco)
+function textoBusca(lugar) {
+  const c = DADOS.cidade || {};
+  return [lugar.nome, lugar.endereco, [c.nome, c.uf].filter(Boolean).join(' - ')].filter(Boolean).join(', ');
+}
+function linkGoogleMaps(lugar) {
+  return 'https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(textoBusca(lugar));
+}
+// rota: pela posicao; se a posicao e' aproximada, pelo nome e endereco (para nao levar ao ponto errado)
+function linkComoChegar(lugar) {
+  return 'https://www.google.com/maps/dir/?api=1&amp;destination=' + (lugar.posicaoAproximada ? encodeURIComponent(textoBusca(lugar)) : lugar.lat + ',' + lugar.lng);
+}
+
 function htmlResumo(lugar, estado, noMapa) {
   const cat = DADOS.porCategoria[lugar.categoria] || { nome: lugar.categoria, icone: '📍' };
   const tel = soNumeros(lugar.telefone), zap = soNumeros(lugar.whatsapp);
   const botoes = [
     tel && '<a class="botao" href="tel:' + tel + '">📞 Ligar</a>',
     zap && '<a class="botao zap" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener">💬 WhatsApp</a>',
-    '<a class="botao" href="https://www.google.com/maps/dir/?api=1&amp;destination=' + lugar.lat + ',' + lugar.lng + '" target="_blank" rel="noopener">🧭 Como chegar</a>'
+    '<a class="botao" href="' + linkComoChegar(lugar) + '" target="_blank" rel="noopener">🧭 Como chegar</a>',
+    // so' um link de busca (Maps URLs oficial do Google): nada do Google e' copiado nem guardado aqui; horario, fotos e avaliacoes ficam la'
+    '<a class="botao" href="' + linkGoogleMaps(lugar) + '" target="_blank" rel="noopener">🔎 Ver no Google Maps</a>'
   ].filter(Boolean).join('');
   const dias = Horario.resumo(lugar.horario);
   return '<div class="resumo-lugar">' +

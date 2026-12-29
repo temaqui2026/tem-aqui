@@ -84,6 +84,7 @@ async function main() {
         await clica('#abrirFiltrar');
         checa(aparelho + ': painel Filtrar abre', await js('document.getElementById("painelFiltrar").open'));
         await clica('#painelFiltrar .botao-ver');
+        checa(aparelho + ': cada lugar tem "Ver no Google Maps" (só um link de busca) e "Como chegar"', await js('[...document.querySelectorAll(".item")].every(e => [...e.querySelectorAll("a")].some(a => a.textContent.includes("Ver no Google Maps") && a.href.startsWith("https://www.google.com/maps/search/?api=1&query=") && a.href.includes("Arandu")) && [...e.querySelectorAll("a")].some(a => a.textContent.includes("Como chegar") && a.href.startsWith("https://www.google.com/maps/dir/?api=1&destination=")))'));
         checa(aparelho + ': lugares reais mostram a fonte e "a confirmar"', (await js('[...document.querySelectorAll(".item")].every(e => /Lugar fictício|a confirmar/.test(e.textContent))')));
         await print(aparelho + '-site');
         checa(aparelho + ': sem erro no console', erros.length === 0, erros.join(' | ') || 'nenhum');
