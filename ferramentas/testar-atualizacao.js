@@ -25,7 +25,7 @@ const MUDANCAS = {
   },
   texto(dir) {       // so' muda um texto da pagina, sem erro nenhum
     const f = path.join(dir, 'index.html');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('O que você procura?', 'Procure aqui (versão 2)'));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('<h1 class="marca">Tem Aqui<span>', '<h1 class="marca">Tem Aqui versão 2<span>'));
     carimbar(dir);
   },
   quebrado(dir) {    // arquivo de dados some de verdade (nao e' cache): nao pode ficar recarregando sem parar
@@ -50,7 +50,7 @@ async function caso(nome, origem, mudanca, conferir) {
     await e.cdp('Page.navigate', { url: 'http://localhost:' + porta + '/' });
     await espera(5000);
     const nav = e.eventos.filter(m => m.method === 'Page.frameNavigated' && !m.params.frame.parentId).length;
-    const estado = await e.js(`({ pronta: window.temAquiPronto === true, resumo: document.getElementById('resumo').textContent, versao: document.querySelector('meta[name="versao"]')?.content || '(sem)', busca: document.getElementById('campoBusca').placeholder, lugares: document.querySelectorAll('.item').length })`);
+    const estado = await e.js(`({ pronta: window.temAquiPronto === true, resumo: document.getElementById('resumo').textContent, versao: document.querySelector('meta[name="versao"]')?.content || '(sem)', marca: document.querySelector('.marca').textContent, lugares: document.querySelectorAll('.item').length })`);
     let versaoServidor = null; try { versaoServidor = JSON.parse(fs.readFileSync(path.join(dir, 'versao.json'), 'utf8')).versao; } catch { }
     const r = conferir({ ...estado, nav, versaoServidor, v1ok });
     console.log((r.ok ? 'ok   ' : 'FALHA') + ' | ' + nome + ' | ' + r.detalhe);
@@ -70,7 +70,7 @@ async function caso(nome, origem, mudanca, conferir) {
   res.push(await caso('COM a melhoria, arquivo renomeado: se atualiza sozinha', 'atual', 'renomeado',
     s => ({ ok: s.v1ok && s.pronta && s.versao === s.versaoServidor && s.lugares > 0 && s.nav === 2, detalhe: 'pronta=' + s.pronta + ', versão da página ' + s.versao + ' = servidor ' + s.versaoServidor + ', ' + s.lugares + ' lugares, recargas: ' + s.nav })));
   res.push(await caso('COM a melhoria, só texto novo: mostra a versão nova já na 1ª abertura', 'atual', 'texto',
-    s => ({ ok: s.v1ok && s.pronta && s.busca.startsWith('Procure aqui (versão 2)') && s.versao === s.versaoServidor, detalhe: 'campo de busca: "' + s.busca + '", recargas: ' + s.nav })));
+    s => ({ ok: s.v1ok && s.pronta && s.marca.includes('versão 2') && s.versao === s.versaoServidor, detalhe: 'título: "' + s.marca + '", recargas: ' + s.nav })));
   res.push(await caso('COM a melhoria, arquivo sumiu de verdade: tenta 1 vez e mostra o erro (sem laço)', 'atual', 'quebrado',
     s => ({ ok: s.v1ok && s.resumo.includes('Não consegui abrir cidades.json (404)') && s.nav <= 2, detalhe: s.resumo + ' | recargas: ' + s.nav })));
   const falhas = res.filter(x => !x).length;

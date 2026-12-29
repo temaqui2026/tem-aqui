@@ -37,7 +37,7 @@ function alternarOrganizar(ligar) {
 
 // arrastar com mouse ou dedo (Pointer Events) na grade; so' no modo Organizar, para nao atrapalhar a rolagem do painel
 function ligarArrastar(grade) {
-  const caixaRolagem = document.getElementById('corpoFiltros');
+  const caixaRolagem = document.getElementById('corpoCategorias');
   let arrastando = null, rolagem = null;
   const parar = () => { if (!arrastando) return; arrastando.classList.remove('arrastando'); arrastando = null; clearInterval(rolagem); rolagem = null; };
   grade.addEventListener('pointerdown', e => {

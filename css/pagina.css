@@ -3,16 +3,12 @@
 html, body { height: 100%; margin: 0; }
 body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1d2433; background: #f3f5f9; display: flex; flex-direction: column; }
 
-.topo { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0d47a1; color: #fff; padding-top: max(10px, env(safe-area-inset-top)); }
 .marca { margin: 0; font-size: 22px; font-weight: 800; white-space: nowrap; }
 .marca span { color: #ffd54f; }
-.cidade { font-size: 13px; opacity: .85; white-space: nowrap; }
-.busca { flex: 1; display: flex; position: relative; max-width: 640px; }
 .busca input { width: 100%; padding: 10px 36px 10px 14px; border: 0; border-radius: 999px; font-size: 16px; outline: none; }
 .busca input:focus { box-shadow: 0 0 0 3px #ffd54f; }
 .busca button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 16px; cursor: pointer; color: #555; padding: 6px; }
 
-.filtros { display: flex; gap: 8px; padding: 8px 16px; background: #fff; border-bottom: 1px solid #e3e7ee; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
 .chip { flex: none; border: 1px solid #cfd6e2; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; color: #1d2433; }
 .chip[aria-pressed="true"] { background: #0d47a1; border-color: #0d47a1; color: #fff; }
 
@@ -53,8 +49,6 @@ body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:
 .aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 1000; max-width: 90vw; }
 
 /* Botao da cidade no topo e janela de escolha da cidade */
-.cidade { background: rgba(255,255,255,.15); border: 0; color: #fff; border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; white-space: nowrap; }
-.cidade:hover, .cidade:focus { background: rgba(255,255,255,.28); outline: none; }
 .escolha-cidade { border: 0; border-radius: 14px; padding: 16px; width: min(420px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
 .escolha-cidade::backdrop { background: rgba(0,0,0,.35); }
 .escolha-cidade .cabeca { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -69,26 +63,22 @@ body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:
 .msg-cidade { color: #8a4b00; font-size: 14px; min-height: 0; margin: 8px 0 0; }
 .escolha-cidade .sutil { margin: 10px 0 0; }
 
-/* Barra de filtros: botao Filtros, filtros ligados (com X) e atalhos das primeiras categorias */
-.filtros { align-items: center; }
+/* Botoes de filtro ligado (com X), usados na linha "Filtrando por" */
 .ativos, .atalhos { display: flex; gap: 8px; }
 .chip .qtd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: #eef1f5; color: #5b6475; font-size: 12px; text-align: center; }
-.botao-filtros { font-weight: 700; color: #0d47a1; border-color: #0d47a1; }
-.botao-filtros .qtd { background: #0d47a1; color: #fff; }
 .chip.ativo { background: #0d47a1; border-color: #0d47a1; color: #fff; }
 .chip.ativo .x { margin-left: 4px; opacity: .85; }
-.chip.atalho { border-style: dashed; }
 
-/* Painel de filtros: no PC janela no meio; no celular sobe de baixo (celular.css) */
-.painel-filtros { border: 0; padding: 0; border-radius: 14px; width: min(560px, 94vw); max-height: 86vh; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
-.painel-filtros[open] { display: flex; flex-direction: column; }
-.painel-filtros::backdrop { background: rgba(0,0,0,.35); }
-.painel-filtros .cabeca { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; }
-.painel-filtros h2 { margin: 0; font-size: 18px; }
-.painel-filtros .cabeca button { border: 0; background: transparent; font-size: 18px; cursor: pointer; padding: 4px 8px; }
-.corpo-filtros { overflow-y: auto; padding: 0 16px 12px; flex: 1; min-height: 0; }
-.corpo-filtros h3 { font-size: 14px; color: #5b6475; margin: 12px 0 6px; font-weight: 700; }
-.corpo-filtros h3 small { font-weight: 400; }
+/* Paineis (Categorias e Filtrar): no PC janela no meio; no celular sobem de baixo (celular.css) */
+.painel-janela { border: 0; padding: 0; border-radius: 14px; width: min(560px, 94vw); max-height: 86vh; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.painel-janela[open] { display: flex; flex-direction: column; }
+.painel-janela::backdrop { background: rgba(0,0,0,.35); }
+.painel-janela .cabeca { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; }
+.painel-janela h2 { margin: 0; font-size: 18px; }
+.painel-janela .cabeca button { border: 0; background: transparent; font-size: 18px; cursor: pointer; padding: 4px 8px; }
+.corpo-painel { overflow-y: auto; padding: 0 16px 12px; flex: 1; min-height: 0; }
+.corpo-painel h3 { font-size: 14px; color: #5b6475; margin: 12px 0 6px; font-weight: 700; }
+.corpo-painel h3 small { font-weight: 400; }
 .opcao { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid #e3e7ee; background: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; color: #1d2433; font-size: 15px; }
 .opcao .ic { font-size: 20px; }
 .opcao .txt { flex: 1; display: flex; flex-direction: column; }
@@ -111,8 +101,37 @@ body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:
 .grade-categorias .cat[aria-pressed="true"] { border: 2px solid #0d47a1; background: #e8f0fe; font-weight: 700; }
 .grade-categorias.organizando .cat { cursor: grab; border-style: dashed; border-color: #0d47a1; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 1; }
 .grade-categorias.organizando .cat.arrastando { cursor: grabbing; opacity: .75; transform: scale(1.06); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
-.rodape-filtros { display: flex; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid #eef1f5; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.rodape-painel { display: flex; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid #eef1f5; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 .botao-limpar { flex: 1; border: 1px solid #cfd6e2; background: #fff; border-radius: 10px; padding: 12px; font-size: 15px; cursor: pointer; color: #1d2433; }
 .botao-limpar:disabled { opacity: .5; cursor: default; }
 .botao-ver { flex: 2; border: 0; background: #0d47a1; color: #fff; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
 .qtd[hidden] { display: none !important; }
+
+/* Topo no estilo de loja online: linha 1 = marca + busca larga; linha 2 = cidade, Categorias, Filtrar e atalhos */
+.topo { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 8px; background: #0d47a1; color: #fff; padding-top: max(10px, env(safe-area-inset-top)); }
+.linha1 { display: flex; align-items: center; gap: 16px; }
+.busca { flex: 1; display: flex; position: relative; max-width: 760px; }
+.busca input { padding-right: 64px; }
+.busca .lupa { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; opacity: .6; pointer-events: none; }
+.busca button { right: 34px; }
+.linha2 { display: flex; align-items: center; gap: 4px 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.linha2::-webkit-scrollbar { display: none; }
+.linha2 button { border: 0; background: transparent; color: #fff; font-size: 14px; cursor: pointer; padding: 4px 0; flex: none; }
+.linha2 button:hover, .linha2 button:focus-visible { text-decoration: underline; outline: none; }
+.cidade::before { content: '📍 '; }
+.cidade { opacity: .95; }
+.menu { font-weight: 600; }
+.menu .qtd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #ffd54f; color: #1d2433; font-size: 12px; text-align: center; }
+.atalhos { display: flex; gap: 18px; padding-left: 14px; border-left: 1px solid rgba(255,255,255,.35); }
+.atalho { opacity: .9; }
+.atalho[aria-pressed="true"] { opacity: 1; font-weight: 700; text-decoration: underline; }
+
+/* Linha "Filtrando por" (so' quando ha' filtro ligado) */
+.filtrando { display: flex; align-items: center; gap: 8px; padding: 6px 16px; background: #fff; border-bottom: 1px solid #e3e7ee; overflow-x: auto; white-space: nowrap; }
+.filtrando[hidden] { display: none; }
+.filtrando .rotulo { font-size: 13px; color: #5b6475; flex: none; }
+.filtrando .ativos { display: flex; gap: 6px; }
+.limpar-tudo { border: 0; background: transparent; color: #0d47a1; text-decoration: underline; font-size: 13px; cursor: pointer; flex: none; }
+.painel-janela h2 small { font-weight: 400; font-size: 13px; color: #5b6475; }
+.cabeca-cat .sutil { font-size: 13px; }
+.corpo-painel { padding-top: 6px; }

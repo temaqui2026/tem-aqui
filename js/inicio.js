@@ -43,6 +43,8 @@ function pedirLocalizacao(idadeMaxima = 60000) {
   ligarEscolhaCidade();
 
   const campo = document.getElementById('campoBusca');
+  // tela estreita (celular): texto de exemplo mais curto para caber inteiro no campo de busca
+  if (window.matchMedia('(max-width: 760px)').matches) campo.placeholder = 'Farmácia, pão, carne…';
   campo.addEventListener('input', () => { FILTRO.texto = campo.value; atualizar(); });
   document.getElementById('limparBusca').addEventListener('click', () => { campo.value = ''; FILTRO.texto = ''; atualizar(); campo.focus(); });
 
