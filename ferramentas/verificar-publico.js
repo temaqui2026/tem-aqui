@@ -51,6 +51,8 @@ for (const rel of arquivos) {
     problemas.push(rel + ':' + (txt.slice(0, m.index).split('\n').length) + ' ' + tipo);
   }
 }
+// versoes dos .js/.css no index.html em dia (senao o navegador pode misturar arquivo novo com antigo)
+try { execFileSync(process.execPath, [path.join(__dirname, 'carimbar-versao.js'), '--conferir'], { stdio: 'pipe' }); } catch { problemas.push('index.html com versão desatualizada de .js/.css (rode: node ferramentas/carimbar-versao.js)'); }
 // NOTAS.md e' interno: nao pode estar no Git
 if (arquivos.includes('NOTAS.md')) problemas.push('NOTAS.md (documento interno) está para ir para o repositório');
 

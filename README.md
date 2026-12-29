@@ -111,6 +111,7 @@ tem-aqui/
     testar-horario.js         testes do leitor de horário
     testar-pagina.js          teste da página no Edge invisível (PC e celular)
     verificar-publico.js      procura informação pessoal antes de publicar
+    carimbar-versao.js        põe a versão de cada .js/.css no index.html (evita misturar arquivo novo com antigo do cache)
 ```
 
 Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (etapa 3).
@@ -121,7 +122,8 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
 - Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 22 verificações no computador e 22 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
-- Antes de publicar: `node ferramentas/verificar-publico.js` (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
+- Depois de mudar qualquer `.js`/`.css`: `node ferramentas/carimbar-versao.js` (o GitHub Pages manda o navegador guardar os arquivos por 10 minutos; com a versão no endereço, o navegador nunca junta um arquivo novo com outro antigo).
+- Antes de publicar: `node ferramentas/verificar-publico.js` (também confere se as versões do index.html estão em dia) (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
 
 ## Dados de um lugar
 
