@@ -11,6 +11,11 @@ function iniciarMapa(cidade) {
   camadaLugares = L.layerGroup().addTo(mapa);
 }
 
+function irParaCidade(cidade) {
+  mapa.setView(cidade.centro, cidade.zoom || 15);
+  mapa.closePopup();
+}
+
 function iconeCategoria(cat, aberto) {
   return L.divIcon({
     className: 'pino' + (aberto === false ? ' fechado' : ''),

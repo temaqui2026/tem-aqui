@@ -14,7 +14,7 @@
 <body>
   <header class="topo">
     <h1 class="marca">Tem Aqui<span>?</span></h1>
-    <span class="cidade" id="nomeCidade"></span>
+    <button type="button" class="cidade" id="nomeCidade" aria-label="Trocar de cidade" aria-haspopup="dialog"></button>
     <form class="busca" id="formBusca" role="search" onsubmit="return false">
       <input id="campoBusca" type="search" placeholder="O que você procura? (ex.: farmácia, pão, carne)" autocomplete="off" aria-label="Buscar">
       <button type="button" id="limparBusca" aria-label="Limpar busca" hidden>✕</button>
@@ -37,6 +37,15 @@
     <div class="mapa" id="mapa" aria-label="Mapa"></div>
   </main>
 
+  <dialog class="escolha-cidade" id="escolhaCidade" aria-labelledby="tituloCidade">
+    <div class="cabeca"><h2 id="tituloCidade">Escolher a cidade</h2><button type="button" id="fecharCidade" aria-label="Fechar">✕</button></div>
+    <button type="button" class="botao grande" id="usarLocalizacao">📍 Usar minha localização</button>
+    <input id="campoCidade" type="search" placeholder="Digite a cidade" autocomplete="off" aria-label="Digite a cidade">
+    <ul class="lista-cidades" id="listaCidades"></ul>
+    <p class="msg-cidade" id="msgCidade" aria-live="polite"></p>
+    <p class="sutil">Sua localização só é usada no próprio aparelho para achar a cidade mais perto; não é enviada.</p>
+  </dialog>
+
   <div class="aviso" id="aviso" role="status" hidden></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
@@ -46,6 +55,7 @@
   <script src="js/mapa.js"></script>
   <script src="js/busca.js"></script>
   <script src="js/lista.js"></script>
+  <script src="js/cidades.js"></script>
   <script src="js/inicio.js"></script>
 </body>
 </html>

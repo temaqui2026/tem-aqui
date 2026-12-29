@@ -24,22 +24,26 @@ function alternar(id, chave, depois) {
 }
 
 // pede a localizacao ao navegador (so' funciona em HTTPS ou no proprio computador); nunca e' enviada a lugar nenhum
-function pedirLocalizacao() {
+function pedirLocalizacao(idadeMaxima = 60000) {
   return new Promise(ok => {
     if (!navigator.geolocation) { aviso('Este navegador não informa a localização.'); return ok(false); }
     navigator.geolocation.getCurrentPosition(p => {
       FILTRO.eu = { lat: p.coords.latitude, lng: p.coords.longitude };
       mostrarEu(FILTRO.eu.lat, FILTRO.eu.lng);
       ok(true);
-    }, () => { aviso('Não deu para saber onde você está (permissão negada ou GPS desligado).'); ok(false); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }, () => { aviso('Não deu para saber onde você está (permissão negada ou GPS desligado).'); ok(false); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: idadeMaxima });
   });
 }
 
+// botoes das categorias que a cidade tem (redesenhados ao trocar de cidade)
 function montarCategorias() {
   const usadas = new Set(DADOS.lugares.map(l => l.categoria));
-  const div = document.getElementById('categorias');
-  div.innerHTML = DADOS.categorias.filter(c => usadas.has(c.id)).map(c =>
+  document.getElementById('categorias').innerHTML = DADOS.categorias.filter(c => usadas.has(c.id)).map(c =>
     '<button type="button" class="chip cat" data-cat="' + esc(c.id) + '" aria-pressed="false">' + esc(c.icone) + ' ' + esc(c.nome) + '</button>').join('');
+}
+
+function ligarCategorias() {
+  const div = document.getElementById('categorias');
   div.addEventListener('click', e => {
     const b = e.target.closest('[data-cat]');
     if (!b) return;
@@ -51,15 +55,17 @@ function montarCategorias() {
 
 (async function iniciar() {
   try {
-    await carregarDados();
+    await carregarBase();
+    await carregarCidade(cidadeInicial().id);
   } catch (e) {
     document.getElementById('resumo').textContent = 'Erro ao carregar os dados: ' + e.message;
     return;
   }
-  document.getElementById('nomeCidade').textContent = DADOS.cidade.nome + '/' + DADOS.cidade.uf;
-  document.title = 'Tem Aqui? · ' + DADOS.cidade.nome;
+  mostrarNomeCidade();
   iniciarMapa(DADOS.cidade);
   montarCategorias();
+  ligarCategorias();
+  ligarEscolhaCidade();
 
   const campo = document.getElementById('campoBusca');
   campo.addEventListener('input', () => { FILTRO.texto = campo.value; atualizar(); });

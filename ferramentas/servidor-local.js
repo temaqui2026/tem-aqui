@@ -1,7 +1,8 @@
 // Servidor so' para testar no computador (o site publicado e' o GitHub Pages): node ferramentas/servidor-local.js [porta]
 // Em http://localhost o navegador libera o GPS, como no HTTPS.
 const http = require('http'), fs = require('fs'), path = require('path');
-const RAIZ = path.join(__dirname, '..'), PORTA = Number(process.argv[2] || process.env.PORT || 8080);
+// pasta servida: a do projeto ou, para testes, a indicada em TEM_AQUI_RAIZ
+const RAIZ = path.resolve(process.env.TEM_AQUI_RAIZ || path.join(__dirname, '..')), PORTA = Number(process.argv[2] || process.env.PORT || 8080);
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const BLOQUEADOS = /^(\.git|NOTAS\.md|ferramentas)(\/|$)/;   // o que nao e' do site
 http.createServer((req, res) => {

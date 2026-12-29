@@ -9,13 +9,30 @@ const URL_SITE = iUrl >= 0 ? ARGS.splice(iUrl, 2)[1].replace(/\/?$/, '/') : null
 const PRINTS = ARGS[0] ? path.resolve(ARGS[0]) : null;
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f));
 const espera = ms => new Promise(r => setTimeout(r, ms));
+// 2a cidade so' da copia de teste (ficticia, ~200 km da cidade padrao)
+const CIDADE_TESTE = { nome: 'Cidade Teste', uf: 'XX', centro: [-22.0, -47.0], zoom: 15 };
+const LUGARES_TESTE = [
+  { id: 'teste-farmacia', nome: 'Farmácia Teste (fictícia)', categoria: 'farmacia', lat: -22.0005, lng: -47.0005, endereco: 'Rua Teste, 1', horario: '24/7', entrega: true, telefone: null, whatsapp: null, palavras: [], fonte: 'exemplo', conferido: null },
+  { id: 'teste-padaria', nome: 'Padaria Teste (fictícia)', categoria: 'padaria', lat: -21.9995, lng: -46.9995, endereco: 'Rua Teste, 2', horario: 'Mo-Su 06:00-20:00', entrega: false, telefone: null, whatsapp: null, palavras: [], fonte: 'exemplo', conferido: null },
+];
 const portaLivre = () => new Promise(ok => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 
 async function main() {
   if (!EDGE) throw new Error('Microsoft Edge não encontrado');
   const porta = await portaLivre(), portaCdp = await portaLivre();
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-edge-'));
-  const servidor = URL_SITE ? { kill() {} } : spawn(process.execPath, [path.join(__dirname, 'servidor-local.js'), String(porta)], { stdio: 'ignore' });
+  // teste local: copia do site numa pasta temporaria com uma 2a cidade ficticia (para testar a troca de cidade sem mexer no projeto)
+  const copia = URL_SITE ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-copia-'));
+  if (copia) {
+    for (const item of ['index.html', 'icone.svg', 'css', 'js', 'vendor', 'categorias.json', 'cidades.json', 'cidades']) fs.cpSync(path.join(RAIZ, item), path.join(copia, item), { recursive: true });
+    const lista = JSON.parse(fs.readFileSync(path.join(copia, 'cidades.json'), 'utf8'));
+    lista.cidades.push('cidade-teste');
+    fs.writeFileSync(path.join(copia, 'cidades.json'), JSON.stringify(lista));
+    fs.mkdirSync(path.join(copia, 'cidades', 'cidade-teste'));
+    fs.writeFileSync(path.join(copia, 'cidades', 'cidade-teste', 'cidade.json'), JSON.stringify(CIDADE_TESTE));
+    fs.writeFileSync(path.join(copia, 'cidades', 'cidade-teste', 'lugares.json'), JSON.stringify(LUGARES_TESTE));
+  }
+  const servidor = URL_SITE ? { kill() {} } : spawn(process.execPath, [path.join(__dirname, 'servidor-local.js'), String(porta)], { stdio: 'ignore', env: { ...process.env, TEM_AQUI_RAIZ: copia } });
   const base = URL_SITE || 'http://localhost:' + porta + '/';
   const edge = spawn(EDGE, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=' + portaCdp, '--user-data-dir=' + perfil, 'about:blank'], { stdio: 'ignore' });
   const resultados = [];
@@ -53,7 +70,7 @@ async function main() {
       const total = await js('DADOS.lugares.length');
       let c = await conta();
       checa(aparelho + ': abre com todos os lugares', c.lista === total && c.pinos === total, c.lista + ' na lista, ' + c.pinos + ' no mapa, ' + total + ' cadastrados');
-      checa(aparelho + ': nome da cidade no topo', (await js('document.getElementById("nomeCidade").textContent')) === 'Arandu/SP');
+      checa(aparelho + ': nome da cidade no topo', (await js('document.getElementById("nomeCidade").textContent')).startsWith('Arandu/SP'));
       await print(aparelho + '-1-inicio');
       for (const [busca, esperado] of [['remedio', 'exemplo-farmacia'], ['PÃO', 'exemplo-padaria'], ['carne', 'exemplo-acougue'], ['verdura', 'exemplo-hortifruti'], ['gasolina', 'exemplo-posto']]) {
         await digita(busca);
@@ -88,11 +105,48 @@ async function main() {
       const balao = await js('document.querySelector(".leaflet-popup-content")?.textContent || ""');
       checa(aparelho + ': clicar na lista abre o balão no mapa', balao.includes('Açougue Exemplo') && balao.includes('Fechado'), balao.slice(0, 80));
       await print(aparelho + '-3-balao');
+      // escolha da cidade
+      await js('document.querySelector(".leaflet-popup-close-button")?.click() || true');
+      const nomeCid = () => js('document.getElementById("nomeCidade").textContent');
+      await clica('#nomeCidade');
+      const cidadesNaJanela = await js('[...document.querySelectorAll("#listaCidades [data-cidade]")].map(b => b.dataset.cidade)');
+      checa(aparelho + ': janela de cidades abre com as cidades cadastradas', (await js('document.getElementById("escolhaCidade").open')) && cidadesNaJanela.length === (URL_SITE ? 1 : 2), cidadesNaJanela.join(', '));
+      const digitaCidade = t => js(`(() => { const c = document.getElementById('campoCidade'); c.value = ${JSON.stringify(t)}; c.dispatchEvent(new Event('input')); return true; })()`);
+      await digitaCidade('cidade que nao existe');
+      checa(aparelho + ': cidade sem cadastro avisa', (await js('document.getElementById("msgCidade").textContent')).startsWith('Ainda não há lugares cadastrados'), await js('document.getElementById("msgCidade").textContent'));
+      if (!URL_SITE) {
+        await digitaCidade('TESTE');
+        await js(`document.getElementById('campoCidade').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) || true`);
+        await espera(800);
+        c = await conta();
+        checa(aparelho + ': digitar e Enter troca de cidade', (await nomeCid()).startsWith('Cidade Teste/XX') && c.lista === 2 && c.pinos === 2 && !(await js('document.getElementById("escolhaCidade").open')), (await nomeCid()) + ', ' + c.lista + ' lugares');
+        const centro = await js('[mapa.getCenter().lat, mapa.getCenter().lng]');
+        checa(aparelho + ': mapa foi para a cidade', Math.abs(centro[0] + 22) < 0.01 && Math.abs(centro[1] + 47) < 0.01, centro.map(v => v.toFixed(4)).join(', '));
+        checa(aparelho + ': categorias da cidade nova', JSON.stringify(await js('[...document.querySelectorAll("[data-cat]")].map(b => b.dataset.cat).sort()')) === '["farmacia","padaria"]');
+        await cdp('Page.reload', {});
+        for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
+        checa(aparelho + ': lembra a cidade ao abrir de novo', (await nomeCid()).startsWith('Cidade Teste/XX'), await nomeCid());
+        await clica('#nomeCidade');
+      }
+      await cdp('Emulation.setGeolocationOverride', { latitude: -23.1350, longitude: -49.0540, accuracy: 10 });
+      await clica('#usarLocalizacao');
+      for (let i = 0; i < 25 && (await js('document.getElementById("escolhaCidade").open')); i++) await espera(200);
+      await espera(500);
+      checa(aparelho + ': "usar minha localização" abre a cidade mais perto', (await nomeCid()).startsWith('Arandu/SP') && (await conta()).lista === total, await nomeCid());
+      await cdp('Emulation.setGeolocationOverride', { latitude: -10.0, longitude: -50.0, accuracy: 10 });
+      await clica('#nomeCidade');
+      await clica('#usarLocalizacao');
+      for (let i = 0; i < 25 && !(await js('document.getElementById("msgCidade").textContent.startsWith("Nenhuma")')); i++) await espera(200);
+      const msgLonge = await js('document.getElementById("msgCidade").textContent');
+      checa(aparelho + ': longe de tudo avisa e não troca', msgLonge.startsWith('Nenhuma cidade cadastrada perto de você') && (await nomeCid()).startsWith('Arandu/SP'), msgLonge);
+      await print(aparelho + '-4-cidades');
+      await clica('#fecharCidade');
       checa(aparelho + ': sem erro no console', erros.length === 0, erros.join(' | ') || 'nenhum');
     }
     ws.close();
   } finally {
     edge.kill(); servidor.kill();
+    if (copia) fs.rmSync(copia, { recursive: true, force: true });
     for (let i = 0; i < 20; i++) { try { fs.rmSync(perfil, { recursive: true, force: true }); break; } catch { await espera(500); } }
   }
   const falhas = resultados.filter(r => !r.ok).length;

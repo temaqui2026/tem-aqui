@@ -2,7 +2,7 @@
 
 Buscador de estabelecimentos de uma cidade: a tela inicial é o mapa da cidade com os lugares já cadastrados; a barra de busca e os filtros (farmácia, açougue, supermercado, hortifrúti…) trazem a lista com o básico de cada lugar: horário, se está aberto agora, se faz entrega, telefone/WhatsApp e endereço.
 
-- **Genérico**: a cidade não está no código. Cada cidade é uma pasta em `cidades/` (começando por Arandu/SP); trocar de cidade = trocar a cidade ativa.
+- **Genérico**: a cidade não está no código. Cada cidade é uma pasta em `cidades/` (começando por Arandu/SP), listada em `cidades.json`. No topo, o nome da cidade abre a escolha: usar a localização, lista ou digitar.
 - **Grátis**: publicado no GitHub Pages; abre no celular como app ("Adicionar à Tela de Início"), com GPS.
 - **Cadastro pelo celular**: dá para cadastrar e corrigir lugares direto do celular, sem servidor e sem banco de dados.
 
@@ -45,7 +45,7 @@ Consulta pela Overpass API em 28 e 29/12/2026 (município pelo limite administra
 
 Foi feito um levantamento (arquivos de dezembro/2026) da quantidade de estabelecimentos por categoria na cidade. **Os números e os dados não ficam registrados aqui**: o cadastro da Receita tem dados de terceiros (inclusive de MEIs que trabalham em casa).
 
-O que se aprendeu: o CNPJ só diria o que existe, com endereço e telefone. Não tem horário, nem se faz entrega, nem posição no mapa, e quase nenhum tem nome fantasia. Se o projeto vai usar essa fonte é uma **decisão pendente**.
+O que se aprendeu: o CNPJ só diria o que existe, com endereço e telefone. Não tem horário, nem se faz entrega, nem posição no mapa, e quase nenhum tem nome fantasia. **Decisão (29/12/2026): o projeto não usa o CNPJ**; o recorte baixado no levantamento foi apagado.
 
 ### Google (Places API)
 
@@ -64,19 +64,24 @@ Descartado. As regras do Google Maps Platform proíbem guardar nomes e endereço
 | Nome | **Tem Aqui?** (pasta `tem-aqui`) |
 | Publicação | **GitHub Pages**, repositório **público**, numa **conta própria do projeto** (sem nome ou e-mail pessoal) |
 | Regra principal | **Nada pessoal no repositório** (ver "Privacidade") |
-| Dados | Cadastro próprio + importação do OpenStreetMap (quando a cidade tiver). CNPJ: decisão pendente |
+| Dados | Cadastro próprio + importação do OpenStreetMap (quando a cidade tiver). Sem CNPJ |
+| Cidade | Abre a última escolhida no aparelho (ou a padrão). Troca pelo topo: "usar minha localização" (cidade cadastrada mais perto, até 30 km, calculada no próprio aparelho), lista ou digitar |
 | Tipos de lugar | Todos os tipos de estabelecimento (categorias abaixo), não só farmácia |
 | Cadastro | Pelo celular desde a primeira versão (GitHub API com token restrito ao repositório) |
 | Página | HTML + CSS + JavaScript puros, sem framework e sem etapa de build |
 
 ## Como vai funcionar
 
-- **Tela inicial**: mapa da cidade ativa (Leaflet + OpenStreetMap) com um ícone por lugar, por categoria. Botão "onde estou" (GPS).
+- **Tela inicial**: mapa da cidade escolhida (Leaflet + OpenStreetMap) com um ícone por lugar, por categoria. Botão "onde estou" (GPS).
 - **Busca**: por nome, categoria ou produto/palavra-chave ("remédio", "carne", "pão"), sem acento e sem diferença de maiúsculas.
 - **Filtros**: categoria, "aberto agora", "faz entrega", "perto de mim".
 - **Lista**: nome, categoria, aberto agora / fecha às…, faz entrega, telefone e WhatsApp (toque para ligar ou abrir conversa), endereço, distância e "como chegar" (abre o app de mapas do celular).
 - **Funciona sem internet**: a lista e o mapa já vistos ficam guardados no celular.
-- **Cidade genérica**: `cidades/<cidade>/cidade.json` (nome, centro e zoom do mapa) + `lugares.json`; a cidade ativa vem de um arquivo de configuração.
+- **Cidade genérica**: `cidades.json` diz quais cidades existem e qual é a padrão; cada uma tem `cidades/<cidade>/cidade.json` (nome, centro e zoom do mapa) + `lugares.json`.
+- **Escolher a cidade** (botão com o nome da cidade no topo):
+  - **Usar minha localização**: compara a posição com o centro das cidades cadastradas **no próprio aparelho** e abre a mais perto (até 30 km). A localização não é enviada a nenhum serviço.
+  - **Lista / digitar**: filtra as cidades cadastradas; Enter abre a primeira. Cidade sem cadastro: avisa "Ainda não há lugares cadastrados" (na etapa 2, o primeiro cadastro cria a cidade).
+  - A escolha fica guardada **só no aparelho** e é usada ao abrir de novo.
 
 ## Estrutura de pastas
 
@@ -88,13 +93,14 @@ tem-aqui/
   css/celular.css             ajustes para tela estreita (mapa em cima, lista embaixo)
   js/horario.js               leitor do horário (opening_hours) e "aberto agora"
   js/texto.js                 busca sem acento, distância, escapar HTML
-  js/dados.js                 carrega cidade ativa, categorias e lugares
+  js/dados.js                 carrega a lista de cidades, as categorias e os lugares da cidade escolhida
+  js/cidades.js               escolha da cidade (localização, lista, digitar) e troca de cidade
   js/mapa.js                  mapa, ícones por categoria, "você está aqui"
   js/busca.js                 filtros e ordem da lista
   js/lista.js                 lista e balão de cada lugar
   js/inicio.js                liga tudo (botões, busca, GPS)
   vendor/leaflet/             Leaflet 1.9.4 (igual ao oficial) + LICENSE
-  cidade-ativa.json           qual cidade abre
+  cidades.json                cidades cadastradas e a padrão
   categorias.json             categorias: nome, ícone, cor, palavras de busca, OpenStreetMap e CNAE
   cidades/
     arandu-sp/
@@ -114,7 +120,7 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
-- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 14 verificações no computador e 14 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, erros no console). Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 22 verificações no computador e 22 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
 - Antes de publicar: `node ferramentas/verificar-publico.js` (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
 
 ## Dados de um lugar
@@ -223,7 +229,7 @@ Para o "aberto agora" a ideia é um leitor próprio da parte simples do formato 
 |---|---|---|
 | **Overpass API** (OpenStreetMap) | Importar lugares de cidades que já estão mapeadas | https://wiki.openstreetmap.org/wiki/Overpass_API |
 | **Nominatim** (OpenStreetMap) | Transformar endereço em ponto no mapa (cadastro por endereço) | https://nominatim.org/release-docs/latest/api/Search/ · regras: https://operations.osmfoundation.org/policies/nominatim/ |
-| **Dados abertos do CNPJ** (Receita Federal) | Usado só no levantamento; uso no projeto pendente | https://dados.gov.br/dados/conjuntos-dados/cadastro-nacional-da-pessoa-juridica---cnpj · https://www.gov.br/receitafederal/dados |
+| **Dados abertos do CNPJ** (Receita Federal) | Usado só no levantamento; o projeto não usa | https://dados.gov.br/dados/conjuntos-dados/cadastro-nacional-da-pessoa-juridica---cnpj · https://www.gov.br/receitafederal/dados |
 | **CNAE** (IBGE/Concla) | Códigos de atividade de cada categoria | https://concla.ibge.gov.br/busca-online-cnae.html |
 | **Google Maps Platform** (descartado) | Motivo do descarte: regras de uso | https://cloud.google.com/maps-platform/terms · https://cloud.google.com/maps-platform/terms/maps-service-terms |
 
@@ -245,7 +251,7 @@ Para o "aberto agora" a ideia é um leitor próprio da parte simples do formato 
 
 ## Etapas
 
-1. **Base**: página com mapa da cidade ativa, ícones, busca, filtros, lista, "aberto agora", "perto de mim"; cidade Arandu com alguns lugares de exemplo; publicar no GitHub Pages.
+1. **Base** (feita): página com mapa da cidade escolhida, escolha da cidade, ícones, busca, filtros, lista, "aberto agora", "perto de mim"; cidade Arandu com alguns lugares de exemplo; publicar no GitHub Pages.
 2. **Cadastro pelo celular**: modo cadastro com token, GPS para marcar a posição, edição e exclusão.
 3. **Importação do OpenStreetMap**: `importar-osm.js` (testado com uma cidade grande), para cidades que já estão mapeadas.
 4. **Uso sem internet** e instalação como app (manifest + service worker).
