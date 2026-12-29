@@ -12,9 +12,13 @@
   { "id": "restaurante", "nome": "Restaurante", "icone": "🍽️", "cor": "#ef6c00", "osm": ["amenity=restaurant"], "cnae": ["5611-2/01"], "palavras": ["almoço", "comida", "marmita", "self-service"] },
   { "id": "lanchonete", "nome": "Lanchonete / bar", "icone": "🍔", "cor": "#ff7043", "osm": ["amenity=fast_food", "amenity=bar"], "cnae": ["5611-2/03", "5611-2/04", "5611-2/05"], "palavras": ["lanche", "pastel", "pizza", "bar", "salgado"] },
   { "id": "construcao", "nome": "Material de construção", "icone": "🧱", "cor": "#8d6e63", "osm": ["shop=hardware", "shop=doityourself"], "cnae": ["4744-0/01", "4744-0/03", "4744-0/05", "4744-0/99", "4742-3/00"], "palavras": ["ferragem", "cimento", "tinta", "elétrica", "hidráulica"] },
-  { "id": "salao", "nome": "Salão / barbearia", "icone": "💇", "cor": "#8e24aa", "osm": ["shop=hairdresser"], "cnae": ["9602-5/01", "9602-5/02"], "palavras": ["cabeleireiro", "barbeiro", "manicure", "corte"] },
-  { "id": "oficina", "nome": "Oficina mecânica", "icone": "🔧", "cor": "#546e7a", "osm": ["shop=car_repair"], "cnae": ["4520-0/01", "4520-0/05"], "palavras": ["mecânico", "borracharia", "pneu", "carro", "moto"] },
+  { "id": "salao", "nome": "Salão / barbearia", "icone": "💇", "cor": "#8e24aa", "osm": ["shop=hairdresser"], "cnae": ["9602-5/01", "9602-5/02"], "palavras": ["cabeleireiro", "barbeiro", "corte", "cabelo"] },
+  { "id": "unhas", "nome": "Salão de unhas", "icone": "💅", "cor": "#ad1457", "osm": ["shop=beauty + beauty=nails"], "cnae": ["9602-5/01"], "palavras": ["unha", "manicure", "pedicure", "esmalte", "nail"] },
+  { "id": "oficina", "nome": "Oficina mecânica", "icone": "🔧", "cor": "#546e7a", "osm": ["shop=car_repair"], "cnae": ["4520-0/01", "4520-0/02", "4520-0/03", "4520-0/04", "4520-0/06"], "palavras": ["mecânico", "borracharia", "pneu", "carro", "moto"] },
+  { "id": "lavarapido", "nome": "Lava-rápido", "icone": "🚿", "cor": "#0288d1", "osm": ["amenity=car_wash"], "cnae": ["4520-0/05"], "palavras": ["lava jato", "lavagem", "lava carro", "polimento", "estética automotiva"] },
+  { "id": "bicicletaria", "nome": "Bicicletaria", "icone": "🚲", "cor": "#43a047", "osm": ["shop=bicycle"], "cnae": ["4763-6/03", "9529-1/04"], "palavras": ["bicicleta", "bike", "pneu de bicicleta", "câmara de ar"] },
   { "id": "roupas", "nome": "Roupas / calçados", "icone": "👕", "cor": "#3949ab", "osm": ["shop=clothes", "shop=shoes"], "cnae": ["4781-4/00", "4782-2/01"], "palavras": ["roupa", "calçado", "sapato", "loja"] },
+  { "id": "eletronicos", "nome": "Eletrônicos", "icone": "📱", "cor": "#455a64", "osm": ["shop=electronics", "shop=mobile_phone", "shop=computer"], "cnae": ["4753-9/00", "4752-1/00", "4751-2/01"], "palavras": ["celular", "capinha", "carregador", "fone", "informática", "computador", "eletrodoméstico", "tv"] },
   { "id": "cosmeticos", "nome": "Cosméticos / perfumaria", "icone": "💄", "cor": "#ec407a", "osm": ["shop=cosmetics"], "cnae": ["4772-5/00"], "palavras": ["perfume", "maquiagem"] },
   { "id": "papelaria", "nome": "Papelaria", "icone": "✏️", "cor": "#0277bd", "osm": ["shop=stationery"], "cnae": ["4761-0/03"], "palavras": ["caderno", "xerox", "material escolar"] }
 ]

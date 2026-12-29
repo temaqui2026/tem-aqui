@@ -35,24 +35,6 @@ function pedirLocalizacao(idadeMaxima = 60000) {
   });
 }
 
-// botoes das categorias que a cidade tem (redesenhados ao trocar de cidade)
-function montarCategorias() {
-  const usadas = new Set(DADOS.lugares.map(l => l.categoria));
-  document.getElementById('categorias').innerHTML = DADOS.categorias.filter(c => usadas.has(c.id)).map(c =>
-    '<button type="button" class="chip cat" data-cat="' + esc(c.id) + '" aria-pressed="false">' + esc(c.icone) + ' ' + esc(c.nome) + '</button>').join('');
-}
-
-function ligarCategorias() {
-  const div = document.getElementById('categorias');
-  div.addEventListener('click', e => {
-    const b = e.target.closest('[data-cat]');
-    if (!b) return;
-    FILTRO.categoria = FILTRO.categoria === b.dataset.cat ? null : b.dataset.cat;
-    div.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.cat === FILTRO.categoria)));
-    atualizar();
-  });
-}
-
 (async function iniciar() {
   conferirVersao();   // em paralelo: se o servidor tiver versao mais nova, a pagina se atualiza sozinha
   try {

@@ -74,7 +74,8 @@ Descartado. As regras do Google Maps Platform proíbem guardar nomes e endereço
 
 - **Tela inicial**: mapa da cidade escolhida (Leaflet + OpenStreetMap) com um ícone por lugar, por categoria. Botão "onde estou" (GPS).
 - **Busca**: por nome, categoria ou produto/palavra-chave ("remédio", "carne", "pão"), sem acento e sem diferença de maiúsculas.
-- **Filtros**: categoria, "aberto agora", "faz entrega", "perto de mim".
+- **Filtros**: categoria, "aberto agora", "faz entrega", "perto de mim". Todas as categorias aparecem, com a quantidade de lugares de cada uma (as sem lugar ficam mais claras).
+- **Ordem das categorias**: botão **↔ Organizar** → arrastar as categorias (mouse ou dedo; a barra rola sozinha perto da borda) → **✔ Pronto**. A ordem fica guardada só no aparelho; "Voltar à ordem padrão" desfaz. Categoria nova entra no fim.
 - **Lista**: nome, categoria, aberto agora / fecha às…, faz entrega, telefone e WhatsApp (toque para ligar ou abrir conversa), endereço, distância e "como chegar" (abre o app de mapas do celular).
 - **Funciona sem internet**: a lista e o mapa já vistos ficam guardados no celular.
 - **Cidade genérica**: `cidades.json` diz quais cidades existem e qual é a padrão; cada uma tem `cidades/<cidade>/cidade.json` (nome, centro e zoom do mapa) + `lugares.json`.
@@ -99,6 +100,7 @@ tem-aqui/
   js/mapa.js                  mapa, ícones por categoria, "você está aqui"
   js/busca.js                 filtros e ordem da lista
   js/lista.js                 lista e balão de cada lugar
+  js/categorias.js            botões das categorias e a ordem arrastável (modo Organizar)
   js/inicio.js                liga tudo (botões, busca, GPS)
   vendor/leaflet/             Leaflet 1.9.4 (igual ao oficial) + LICENSE
   cidades.json                cidades cadastradas e a padrão
@@ -125,7 +127,7 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
-- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 22 verificações no computador e 22 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 28 verificações no computador e 28 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
 - Depois de mudar qualquer `.js`/`.css`/`index.html`: `node ferramentas/carimbar-versao.js`. O GitHub Pages manda o navegador guardar os arquivos por 10 minutos (`Cache-Control: max-age=600`, medido). Com a versão no endereço de cada arquivo, o navegador nunca junta arquivo novo com antigo; e a página compara a sua versão com `versao.json` ao abrir e, se estiver velha, se atualiza sozinha (busca o `index.html` direto no servidor e recarrega, no máximo 1 vez por versão).
 - Teste da atualização: `node ferramentas/testar-atualizacao.js` (servidor local com o mesmo cache de 10 min; 4 casos: sem a melhoria o erro de arquivo renomeado aparece; com ela a página se atualiza sozinha; texto novo aparece já na 1ª abertura; arquivo que sumiu de verdade mostra o erro sem ficar recarregando).
 - Antes de publicar: `node ferramentas/verificar-publico.js` (também confere se as versões do index.html estão em dia) (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
@@ -157,7 +159,7 @@ Um item de `lugares.json` (exemplo fictício; os lugares de exemplo têm `"fonte
 
 ## Categorias
 
-Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de atividade (CNAE) correspondente, para as importações saberem onde encaixar cada lugar. Primeira lista (vai crescer):
+Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de atividade (CNAE) correspondente, para as importações saberem onde encaixar cada lugar. Lista atual (22; códigos conferidos na wiki do OpenStreetMap e na busca de CNAE do IBGE):
 
 | Categoria | OpenStreetMap | CNAE |
 |---|---|---|
@@ -175,8 +177,12 @@ Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de ativ
 | Lanchonete / bar | `amenity=fast_food`, `amenity=bar` | 5611-2/03, 5611-2/04, 5611-2/05 |
 | Material de construção | `shop=hardware`, `shop=doityourself` | 4744-0/01, 4744-0/03, 4744-0/05, 4744-0/99, 4742-3/00 |
 | Salão / barbearia | `shop=hairdresser` | 9602-5/01, 9602-5/02 |
-| Oficina mecânica | `shop=car_repair` | 4520-0/01, 4520-0/05 |
+| Salão de unhas | `shop=beauty` + `beauty=nails` | 9602-5/01 (desde a CNAE 2.2, "Cabeleireiros, manicure e pedicure"; o mesmo código do salão) |
+| Oficina mecânica | `shop=car_repair` | 4520-0/01, 4520-0/02, 4520-0/03, 4520-0/04, 4520-0/06 |
+| Lava-rápido | `amenity=car_wash` | 4520-0/05 |
+| Bicicletaria | `shop=bicycle` | 4763-6/03 (venda), 9529-1/04 (conserto) |
 | Roupas / calçados | `shop=clothes`, `shop=shoes` | 4781-4/00, 4782-2/01 |
+| Eletrônicos | `shop=electronics`, `shop=mobile_phone`, `shop=computer` | 4753-9/00, 4752-1/00, 4751-2/01 |
 | Cosméticos / perfumaria | `shop=cosmetics` | 4772-5/00 |
 | Papelaria | `shop=stationery` | 4761-0/03 |
 

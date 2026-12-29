@@ -4,6 +4,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os'), net = require('net');
 const RAIZ = path.join(__dirname, '..');
+const DADOS_CATEGORIAS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'categorias.json'), 'utf8')).length;
 const ARGS = process.argv.slice(2), iUrl = ARGS.indexOf('--url');
 const URL_SITE = iUrl >= 0 ? ARGS.splice(iUrl, 2)[1].replace(/\/?$/, '/') : null;   // sem --url: testa a pasta local
 const PRINTS = ARGS[0] ? path.resolve(ARGS[0]) : null;
@@ -122,7 +123,7 @@ async function main() {
         checa(aparelho + ': digitar e Enter troca de cidade', (await nomeCid()).startsWith('Cidade Teste/XX') && c.lista === 2 && c.pinos === 2 && !(await js('document.getElementById("escolhaCidade").open')), (await nomeCid()) + ', ' + c.lista + ' lugares');
         const centro = await js('[mapa.getCenter().lat, mapa.getCenter().lng]');
         checa(aparelho + ': mapa foi para a cidade', Math.abs(centro[0] + 22) < 0.01 && Math.abs(centro[1] + 47) < 0.01, centro.map(v => v.toFixed(4)).join(', '));
-        checa(aparelho + ': categorias da cidade nova', JSON.stringify(await js('[...document.querySelectorAll("[data-cat]")].map(b => b.dataset.cat).sort()')) === '["farmacia","padaria"]');
+        checa(aparelho + ': categorias da cidade nova (com lugares: farmácia e padaria)', JSON.stringify(await js('[...document.querySelectorAll("[data-cat]:not(.vazia)")].map(b => b.dataset.cat).sort()')) === '["farmacia","padaria"]');
         await cdp('Page.reload', {});
         for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
         checa(aparelho + ': lembra a cidade ao abrir de novo', (await nomeCid()).startsWith('Cidade Teste/XX'), await nomeCid());
@@ -141,6 +142,55 @@ async function main() {
       checa(aparelho + ': longe de tudo avisa e não troca', msgLonge.startsWith('Nenhuma cidade cadastrada perto de você') && (await nomeCid()).startsWith('Arandu/SP'), msgLonge);
       await print(aparelho + '-4-cidades');
       await clica('#fecharCidade');
+
+      // ordem das categorias: arrastar (mouse no PC, dedo no celular) no modo Organizar
+      const ordem = () => js('[...document.querySelectorAll("#categorias [data-cat]")].map(b => b.dataset.cat)');
+      const caixa = sel => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
+      const ponteiro = (tipo, x, y) => celular
+        ? cdp('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[tipo], touchPoints: tipo === 'up' ? [] : [{ x, y }] })
+        : cdp('Input.dispatchMouseEvent', { type: { down: 'mousePressed', move: 'mouseMoved', up: 'mouseReleased' }[tipo], x, y, button: 'left', buttons: tipo === 'up' ? 0 : 1, clickCount: 1 });
+      // arrasta o botao ate' a borda esquerda (a barra rola sozinha) e solta sobre o botao da posicao desejada
+      const arrastarPara = async (id, posicao) => {
+        await js(`document.querySelector('[data-cat="${id}"]').scrollIntoView({ inline: 'center', block: 'nearest' }) || true`);
+        await espera(300);
+        let [l, t, w, h] = await caixa(`[data-cat="${id}"]`), x = l + w / 2;
+        const y = t + h / 2;
+        await ponteiro('down', x, y);
+        while (x > 8) { x = Math.max(6, x - 40); await ponteiro('move', x, y); await espera(20); }
+        for (let i = 0; i < 40; i++) { await ponteiro('move', 6 + (i % 2), y); await espera(50); }
+        // no caminho ate' a borda ele passou por cima dos outros; agora vai para a posicao certa
+        // (antes do botao dessa posicao se veio da direita; depois dele se ja' esta' a' esquerda)
+        for (let k = 0; k < 4 && (await ordem())[posicao] !== id; k++) {
+          const atual = (await ordem()).indexOf(id);
+          const [al, , aw] = await caixa(`#categorias [data-cat]:nth-child(${posicao + 1})`);
+          await ponteiro('move', al + aw * (atual < posicao ? 0.75 : 0.25), y); await espera(150);
+        }
+        await ponteiro('up', x, y);
+        await espera(200);
+      };
+      if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      // comeca da ordem padrao (o PC e o celular usam o mesmo navegador de teste)
+      await js("localStorage.removeItem('temAqui.ordemCategorias'); montarCategorias(); true");
+      const antes = await ordem();
+      checa(aparelho + ': começa na ordem padrão (Pet shop não é o 1º)', antes[0] !== 'pet', antes.slice(0, 3).join(', '));
+      checa(aparelho + ': todas as categorias aparecem (' + DADOS_CATEGORIAS + ')', antes.length === DADOS_CATEGORIAS, antes.length + ' botões');
+      await clica('#organizar');
+      checa(aparelho + ': modo Organizar mostra a dica', !(await js('document.getElementById("dicaOrganizar").hidden')));
+      await arrastarPara('pet', 0);
+      await arrastarPara('farmacia', 1);
+      await arrastarPara('mercearia', 2);
+      await clica('#prontoOrganizar');
+      const depois = await ordem();
+      checa(aparelho + ': arrastar deixa Pet shop, Farmácia e Mercearia primeiro', depois.slice(0, 3).join(',') === 'pet,farmacia,mercearia' && depois.length === antes.length, depois.slice(0, 5).join(', '));
+      await print(aparelho + '-5-ordem');
+      await cdp('Page.reload', {});
+      for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
+      checa(aparelho + ': ordem lembrada ao abrir de novo', (await ordem()).slice(0, 3).join(',') === 'pet,farmacia,mercearia', (await ordem()).slice(0, 3).join(', '));
+      await clica('[data-cat="farmacia"]');
+      c = await conta();
+      checa(aparelho + ': depois de organizar, tocar na categoria ainda filtra', c.lista === 1, c.resumo);
+      await clica('[data-cat="farmacia"]');
+      if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
       checa(aparelho + ': sem erro no console', erros.length === 0, erros.join(' | ') || 'nenhum');
     }
     ws.close();
