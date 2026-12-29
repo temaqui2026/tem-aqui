@@ -114,7 +114,7 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
-- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 14 verificações no computador e 14 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, erros no console).
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 14 verificações no computador e 14 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, erros no console). Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
 - Antes de publicar: `node ferramentas/verificar-publico.js` (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
 
 ## Dados de um lugar
@@ -183,7 +183,7 @@ Sem servidor e sem banco de dados: a própria página grava no repositório pela
 ## Publicação (GitHub Pages)
 
 - Repositório **público** (exigência do GitHub Pages no plano gratuito), publicado a partir do branch principal.
-- Endereço no formato `https://<usuário>.github.io/tem-aqui/`, com HTTPS (necessário para o GPS e para instalar como app).
+- Endereço: **https://temaqui2026.github.io/tem-aqui/** (HTTPS, necessário para o GPS e para instalar como app). Publica sozinho a cada envio para o branch `main`.
 - No celular: abrir o endereço → **Adicionar à Tela de Início** (iPhone: compartilhar; Android: menu ⋮ ou "Instalar app").
 - Limites do GitHub Pages: site de até 1 GB, 100 GB de tráfego por mês (limite flexível), cerca de 10 publicações por hora. Não pode ser usado como serviço comercial.
 

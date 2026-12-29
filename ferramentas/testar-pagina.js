@@ -1,10 +1,12 @@
-// Teste automatico da pagina no Edge invisivel (PC e celular): node ferramentas/testar-pagina.js [pasta-dos-prints]
+// Teste automatico da pagina no Edge invisivel (PC e celular): node ferramentas/testar-pagina.js [pasta-dos-prints] [--url https://site-publicado/]
 // Sobe o servidor-local numa porta livre, abre a pagina pelo protocolo DevTools e confere busca, filtros, "aberto agora",
 // "perto de mim" (GPS simulado no centro da cidade) e o balao do mapa. Usa a hora fixa ?agora=2026-12-28T10:00 (segunda-feira).
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os'), net = require('net');
 const RAIZ = path.join(__dirname, '..');
-const PRINTS = process.argv[2] ? path.resolve(process.argv[2]) : null;
+const ARGS = process.argv.slice(2), iUrl = ARGS.indexOf('--url');
+const URL_SITE = iUrl >= 0 ? ARGS.splice(iUrl, 2)[1].replace(/\/?$/, '/') : null;   // sem --url: testa a pasta local
+const PRINTS = ARGS[0] ? path.resolve(ARGS[0]) : null;
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f));
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const portaLivre = () => new Promise(ok => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
@@ -13,7 +15,8 @@ async function main() {
   if (!EDGE) throw new Error('Microsoft Edge não encontrado');
   const porta = await portaLivre(), portaCdp = await portaLivre();
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-edge-'));
-  const servidor = spawn(process.execPath, [path.join(__dirname, 'servidor-local.js'), String(porta)], { stdio: 'ignore' });
+  const servidor = URL_SITE ? { kill() {} } : spawn(process.execPath, [path.join(__dirname, 'servidor-local.js'), String(porta)], { stdio: 'ignore' });
+  const base = URL_SITE || 'http://localhost:' + porta + '/';
   const edge = spawn(EDGE, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=' + portaCdp, '--user-data-dir=' + perfil, 'about:blank'], { stdio: 'ignore' });
   const resultados = [];
   try {
@@ -33,7 +36,7 @@ async function main() {
     const cdp = (method, params = {}) => new Promise(ok => { const n = ++id; pend[n] = ok; ws.send(JSON.stringify({ id: n, method, params })); });
     const js = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'erro no teste'); return r.result.result.value; };
     await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable');
-    await cdp('Browser.grantPermissions', { permissions: ['geolocation'], origin: 'http://localhost:' + porta });
+    await cdp('Browser.grantPermissions', { permissions: ['geolocation'], origin: new URL(base).origin });
 
     const checa = (nome, ok, detalhe) => { resultados.push({ nome, ok, detalhe }); console.log((ok ? 'ok   ' : 'FALHA') + ' | ' + nome + (detalhe !== undefined ? ' | ' + detalhe : '')); };
     const conta = () => js('({ lista: document.querySelectorAll(".item").length, pinos: document.querySelectorAll(".leaflet-marker-icon").length, resumo: document.getElementById("resumo").textContent })');
@@ -45,7 +48,7 @@ async function main() {
       erros.length = 0;
       await cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: celular });
       await cdp('Emulation.setGeolocationOverride', { latitude: -23.1345, longitude: -49.0546, accuracy: 10 });
-      await cdp('Page.navigate', { url: 'http://localhost:' + porta + '/?agora=2026-12-28T10:00' });
+      await cdp('Page.navigate', { url: base + '?agora=2026-12-28T10:00' });
       for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
       const total = await js('DADOS.lugares.length');
       let c = await conta();
