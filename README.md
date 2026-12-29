@@ -1,0 +1,231 @@
+# Tem Aqui?
+
+Buscador de estabelecimentos de uma cidade: a tela inicial é o mapa da cidade com os lugares já cadastrados; a barra de busca e os filtros (farmácia, açougue, supermercado, hortifrúti…) trazem a lista com o básico de cada lugar: horário, se está aberto agora, se faz entrega, telefone/WhatsApp e endereço.
+
+- **Genérico**: a cidade não está no código. Cada cidade é uma pasta em `cidades/` (começando por Arandu/SP); trocar de cidade = trocar a cidade ativa.
+- **Grátis**: publicado no GitHub Pages; abre no celular como app ("Adicionar à Tela de Início"), com GPS.
+- **Cadastro pelo celular**: dá para cadastrar e corrigir lugares direto do celular, sem servidor e sem banco de dados.
+
+> Situação (28/12/2026): **planejamento**. Este README registra o levantamento e as decisões. Nada foi programado ainda.
+
+## Índice
+
+1. [Levantamento (medido)](#levantamento-medido)
+2. [Decisões](#decisões)
+3. [Como vai funcionar](#como-vai-funcionar)
+4. [Estrutura de pastas (planejada)](#estrutura-de-pastas-planejada)
+5. [Dados de um lugar](#dados-de-um-lugar)
+6. [Categorias](#categorias)
+7. [Cadastro pelo celular](#cadastro-pelo-celular)
+8. [Publicação (GitHub Pages)](#publicação-github-pages)
+9. [Privacidade: o que nunca entra no repositório](#privacidade-o-que-nunca-entra-no-repositório)
+10. [Tecnologias e fontes](#tecnologias-e-fontes)
+11. [Regras de uso dos serviços gratuitos](#regras-de-uso-dos-serviços-gratuitos)
+12. [Etapas](#etapas)
+
+## Levantamento (medido)
+
+### OpenStreetMap (mapa livre)
+
+Consulta pela Overpass API em 28 e 29/12/2026 (município pelo limite administrativo; Arandu = IBGE 3503109). A capital entra como exemplo de cidade grande:
+
+| | Arandu/SP | São Paulo/SP (capital) |
+|---|---|---|
+| Ruas e caminhos no mapa | 967 trechos (o mapa da cidade existe) | completo |
+| Farmácias cadastradas | 0 | 971 |
+| … com horário (`opening_hours`) | 0 | 282 |
+| … com telefone | 0 | 153 |
+| … com "faz entrega" (`delivery`) | 0 | 2 |
+| Lugares com nome (comércio, serviços, saúde, turismo) | 2 | 26.915 (4.139 com horário) |
+
+**Conclusão**: em cidade pequena o mapa serve de fundo, mas os estabelecimentos precisam ser cadastrados. Em cidade grande o OpenStreetMap já dá uma boa base para importar.
+
+### Dados abertos do CNPJ (Receita Federal)
+
+Foi feito um levantamento (arquivos de dezembro/2026) da quantidade de estabelecimentos por categoria na cidade. **Os números e os dados não ficam registrados aqui**: o cadastro da Receita tem dados de terceiros (inclusive de MEIs que trabalham em casa).
+
+O que se aprendeu: o CNPJ só diria o que existe, com endereço e telefone. Não tem horário, nem se faz entrega, nem posição no mapa, e quase nenhum tem nome fantasia. Se o projeto vai usar essa fonte é uma **decisão pendente**.
+
+### Google (Places API)
+
+Descartado. As regras do Google Maps Platform proíbem guardar nomes e endereços de empresas ("No Scraping", item 3.2.3) e proíbem usar os dados de lugares do Google com um mapa que não seja do Google. Além disso, exige conta de cobrança com cartão.
+
+### Onde publicar
+
+- Servidor no notebook: só funciona no Wi-Fi de casa, com o notebook ligado, e sem HTTPS. Sem HTTPS **o celular não libera o GPS** (o navegador só entrega a localização para sites seguros).
+- GitHub Pages: grátis, com HTTPS, mas no plano gratuito **só para repositório público**.
+- Cloudflare Pages: grátis e aceita repositório privado, mas precisa de outra conta.
+
+## Decisões
+
+| Assunto | Decisão |
+|---|---|
+| Nome | **Tem Aqui?** (pasta `tem-aqui`) |
+| Publicação | **GitHub Pages**, repositório **público**, numa **conta própria do projeto** (sem nome ou e-mail pessoal) |
+| Regra principal | **Nada pessoal no repositório** (ver "Privacidade") |
+| Dados | Cadastro próprio + importação do OpenStreetMap (quando a cidade tiver). CNPJ: decisão pendente |
+| Tipos de lugar | Todos os tipos de estabelecimento (categorias abaixo), não só farmácia |
+| Cadastro | Pelo celular desde a primeira versão (GitHub API com token restrito ao repositório) |
+| Página | HTML + CSS + JavaScript puros, sem framework e sem etapa de build |
+
+## Como vai funcionar
+
+- **Tela inicial**: mapa da cidade ativa (Leaflet + OpenStreetMap) com um ícone por lugar, por categoria. Botão "onde estou" (GPS).
+- **Busca**: por nome, categoria ou produto/palavra-chave ("remédio", "carne", "pão"), sem acento e sem diferença de maiúsculas.
+- **Filtros**: categoria, "aberto agora", "faz entrega", "perto de mim".
+- **Lista**: nome, categoria, aberto agora / fecha às…, faz entrega, telefone e WhatsApp (toque para ligar ou abrir conversa), endereço, distância e "como chegar" (abre o app de mapas do celular).
+- **Funciona sem internet**: a lista e o mapa já vistos ficam guardados no celular.
+- **Cidade genérica**: `cidades/<cidade>/cidade.json` (nome, centro e zoom do mapa) + `lugares.json`; a cidade ativa vem de um arquivo de configuração.
+
+## Estrutura de pastas (planejada)
+
+```
+tem-aqui/
+  index.html                  página (busca, mapa, lista, cadastro)
+  css/  js/                   um arquivo por assunto
+  vendor/leaflet/             biblioteca do mapa guardada no repositório
+  manifest.json, sw.js        app na tela inicial e uso sem internet
+  cidade-ativa.json           qual cidade abre
+  categorias.json             categorias, ícones e CNAEs de cada uma
+  cidades/
+    arandu-sp/
+      cidade.json             nome, centro do mapa, zoom, código IBGE
+      lugares.json            lugares confirmados (o que o buscador mostra)
+  ferramentas/
+    importar-osm.js           traz lugares do OpenStreetMap para a cidade
+    verificar-publico.js      procura informação pessoal antes de publicar
+```
+
+## Dados de um lugar
+
+Um item de `lugares.json` (exemplo fictício):
+
+```json
+{
+  "id": "farmacia-exemplo-centro",
+  "nome": "Farmácia Exemplo",
+  "categoria": "farmacia",
+  "lat": -23.1345, "lng": -49.0546,
+  "endereco": "Rua Exemplo, 100 - Centro",
+  "horario": "Mo-Fr 08:00-19:00; Sa 08:00-13:00",
+  "entrega": true,
+  "telefone": "0000000000",
+  "whatsapp": "00000000000",
+  "palavras": ["remédio", "drogaria"],
+  "fonte": "cadastro",
+  "conferido": "2026-12-28"
+}
+```
+
+- **Horário** no formato do OpenStreetMap (`opening_hours`): permite calcular "aberto agora" e importar direto de cidades que já têm o dado.
+- **fonte**: `cadastro` ou `osm` (de onde veio); **conferido**: data em que alguém confirmou que o lugar existe e os dados estão certos.
+- Só dados **comerciais** do estabelecimento. Nada de CPF, nome de sócio, e-mail pessoal ou endereço de casa (ver "Privacidade").
+
+## Categorias
+
+Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de atividade (CNAE) correspondente, para as importações saberem onde encaixar cada lugar. Primeira lista (vai crescer):
+
+| Categoria | OpenStreetMap | CNAE |
+|---|---|---|
+| Supermercado | `shop=supermarket` | 4711-3/01, 4711-3/02 |
+| Mercearia / minimercado | `shop=convenience` | 4712-1/00, 4729-6/99 |
+| Padaria | `shop=bakery` | 4721-1/01, 4721-1/02, 1091-1/02 |
+| Açougue | `shop=butcher` | 4722-9/01 |
+| Peixaria | `shop=seafood` | 4722-9/02 |
+| Hortifrúti | `shop=greengrocer` | 4724-5/00 |
+| Bebidas | `shop=beverages` | 4723-7/00 |
+| Farmácia | `amenity=pharmacy` | 4771-7/01, 4771-7/02, 4771-7/03 |
+| Pet shop / veterinário | `shop=pet`, `amenity=veterinary` | 4789-0/04, 7500-1/00 |
+| Posto de combustível | `amenity=fuel` | 4731-8/00 |
+| Restaurante | `amenity=restaurant` | 5611-2/01 |
+| Lanchonete / bar | `amenity=fast_food`, `amenity=bar` | 5611-2/03, 5611-2/04, 5611-2/05 |
+| Material de construção | `shop=hardware`, `shop=doityourself` | 4744-0/01, 4744-0/03, 4744-0/05, 4744-0/99, 4742-3/00 |
+| Salão / barbearia | `shop=hairdresser` | 9602-5/01, 9602-5/02 |
+| Oficina mecânica | `shop=car_repair` | 4520-0/01, 4520-0/05 |
+| Roupas / calçados | `shop=clothes`, `shop=shoes` | 4781-4/00, 4782-2/01 |
+| Cosméticos / perfumaria | `shop=cosmetics` | 4772-5/00 |
+| Papelaria | `shop=stationery` | 4761-0/03 |
+
+## Cadastro pelo celular
+
+Sem servidor e sem banco de dados: a própria página grava no repositório pela API do GitHub.
+
+1. No GitHub, criar um **token de acesso "fine-grained"** que só tem acesso a **este repositório** e só com a permissão **Contents: write** (com data de validade).
+2. No celular, abrir o Tem Aqui?, entrar no modo cadastro e colar o token **uma vez**. Ele fica guardado **só naquele aparelho** (no navegador) e **nunca** vai para o código nem para o repositório.
+3. Cadastrar ou corrigir um lugar (dá para usar o GPS para marcar a posição na porta do lugar). Ao salvar, a página atualiza o `lugares.json` da cidade pelo endpoint "Create or update file contents" (cada cadastro vira um commit).
+4. O GitHub Pages publica sozinho em cerca de 1 minuto.
+
+- Quem só abre o site (sem token) vê tudo, mas não consegue alterar nada.
+- Perdeu o celular: apagar o token no GitHub (Settings > Developer settings > Personal access tokens). Os cadastros continuam no repositório.
+- Dois cadastros ao mesmo tempo: a API recusa a gravação com versão antiga do arquivo; a página relê e tenta de novo.
+
+## Publicação (GitHub Pages)
+
+- Repositório **público** (exigência do GitHub Pages no plano gratuito), publicado a partir do branch principal.
+- Endereço no formato `https://<usuário>.github.io/tem-aqui/`, com HTTPS (necessário para o GPS e para instalar como app).
+- No celular: abrir o endereço → **Adicionar à Tela de Início** (iPhone: compartilhar; Android: menu ⋮ ou "Instalar app").
+- Limites do GitHub Pages: site de até 1 GB, 100 GB de tráfego por mês (limite flexível), cerca de 10 publicações por hora. Não pode ser usado como serviço comercial.
+
+## Privacidade: o que nunca entra no repositório
+
+O repositório é público: **tudo** que for commitado (inclusive o histórico) fica visível para qualquer pessoa. Regras:
+
+- **Nenhum dado pessoal do dono do projeto**: nome, e-mail, telefone, endereço de casa, empresa onde trabalha, nomes de familiares, caminhos de pastas do computador. O repositório fica numa conta própria do projeto e os commits saem com o e-mail "noreply" dessa conta.
+- **Nenhuma informação de trabalho ou de empresa** (projetos, clientes, ferramentas internas).
+- **Nenhum segredo**: o token do cadastro fica só no celular; nada de senha ou chave em arquivo.
+- **Dados de terceiros**: só dados comerciais de estabelecimentos abertos ao público. Nada de cadastros oficiais com dados de pessoas (CNPJ/MEI com nome, endereço de casa ou e-mail), nem contagens tiradas deles.
+- **Localização do usuário**: o GPS é usado só no navegador para mostrar "perto de mim"; nunca é enviado ou gravado.
+- Antes de cada publicação, `ferramentas/verificar-publico.js` procura palavras proibidas (lista guardada fora do repositório) e dados com cara de CPF, e-mail ou token, e para se achar algo.
+
+## Tecnologias e fontes
+
+Links conferidos em 28/12/2026.
+
+### Para a página funcionar
+
+| O quê | Para quê | Links |
+|---|---|---|
+| **HTML, CSS e JavaScript** (sem framework) | Página inteira | MDN: https://developer.mozilla.org/ |
+| **Leaflet** 1.9.4 (licença BSD 2-Clause) | Mapa, ícones, zoom | https://leafletjs.com/ · licença: https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE |
+| **Leaflet.markercluster** (licença MIT), se precisar | Agrupar ícones em cidade grande (a capital tem dezenas de milhares de lugares) | https://github.com/Leaflet/Leaflet.markercluster |
+| **OpenStreetMap** (tiles) | Imagens do mapa de fundo | https://www.openstreetmap.org/copyright · https://operations.osmfoundation.org/policies/tiles/ |
+| **Geolocalização do navegador** | "Onde estou" / "perto de mim" (só em HTTPS) | https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API |
+| **Web App Manifest + Service Worker** | Instalar como app e funcionar sem internet | https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps · https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API |
+| **GitHub REST API** (conteúdo do repositório) | Cadastro pelo celular | https://docs.github.com/en/rest/repos/contents · tokens: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens |
+| **Horário (`opening_hours`)** | Formato do horário e "aberto agora" | https://wiki.openstreetmap.org/wiki/Key:opening_hours · entrega: https://wiki.openstreetmap.org/wiki/Key:delivery |
+
+Para o "aberto agora" a ideia é um leitor próprio da parte simples do formato (dias e faixas de horário). A biblioteca completa (opening_hours.js, licenças LGPL-3.0 e ODbL) fica como alternativa: https://github.com/opening-hours/opening_hours.js
+
+### Dados
+
+| Fonte | Para quê | Links |
+|---|---|---|
+| **Overpass API** (OpenStreetMap) | Importar lugares de cidades que já estão mapeadas | https://wiki.openstreetmap.org/wiki/Overpass_API |
+| **Nominatim** (OpenStreetMap) | Transformar endereço em ponto no mapa (cadastro por endereço) | https://nominatim.org/release-docs/latest/api/Search/ · regras: https://operations.osmfoundation.org/policies/nominatim/ |
+| **Dados abertos do CNPJ** (Receita Federal) | Usado só no levantamento; uso no projeto pendente | https://dados.gov.br/dados/conjuntos-dados/cadastro-nacional-da-pessoa-juridica---cnpj · https://www.gov.br/receitafederal/dados |
+| **CNAE** (IBGE/Concla) | Códigos de atividade de cada categoria | https://concla.ibge.gov.br/busca-online-cnae.html |
+| **Google Maps Platform** (descartado) | Motivo do descarte: regras de uso | https://cloud.google.com/maps-platform/terms · https://cloud.google.com/maps-platform/terms/maps-service-terms |
+
+### Para mexer no projeto
+
+| O quê | Para quê | Links |
+|---|---|---|
+| **Node.js** | Ferramentas de importação e verificação (sem `npm install`) | https://nodejs.org/ |
+| **Git** e **GitHub** | Histórico, publicação e cadastro | https://git-scm.com/ · https://docs.github.com/en/pages · https://cli.github.com/ |
+| **Microsoft Edge** (invisível) | Testes automáticos da página | https://learn.microsoft.com/en-us/microsoft-edge/devtools-protocol-chromium/ |
+
+## Regras de uso dos serviços gratuitos
+
+- **Tiles do OpenStreetMap**: atribuição visível no mapa, sem baixar o mapa em massa, cache conforme o navegador. https://operations.osmfoundation.org/policies/tiles/
+- **Nominatim**: no máximo 1 busca por segundo, identificar o app (User-Agent/Referer), atribuição, guardar o resultado em vez de repetir a busca. Usado só nas ferramentas de importação, não a cada busca do usuário. https://operations.osmfoundation.org/policies/nominatim/
+- **Overpass API**: consultas pontuais nas ferramentas de importação (não a cada abertura da página). https://wiki.openstreetmap.org/wiki/Overpass_API
+- **Dados do OpenStreetMap**: licença ODbL; lugares importados do OSM mantêm a atribuição "© OpenStreetMap". https://www.openstreetmap.org/copyright
+- **GitHub Pages**: limites e proibição de uso comercial. https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+
+## Etapas
+
+1. **Base**: página com mapa da cidade ativa, ícones, busca, filtros, lista, "aberto agora", "perto de mim"; cidade Arandu com alguns lugares de exemplo; publicar no GitHub Pages.
+2. **Cadastro pelo celular**: modo cadastro com token, GPS para marcar a posição, edição e exclusão.
+3. **Importação do OpenStreetMap**: `importar-osm.js` (testado com uma cidade grande), para cidades que já estão mapeadas.
+4. **Uso sem internet** e instalação como app (manifest + service worker).
+5. Opcional: enviar os lugares confirmados também para o OpenStreetMap (apps como StreetComplete ou Every Door), para ficarem no mapa público da cidade.

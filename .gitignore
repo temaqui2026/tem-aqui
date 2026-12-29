@@ -1,0 +1,7 @@
+# Documento interno (diário do projeto): nunca vai para o repositório público
+NOTAS.md
+
+# Arquivos temporários
+*.tmp
+*.log
+node_modules/
