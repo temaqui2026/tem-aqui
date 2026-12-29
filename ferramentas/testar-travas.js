@@ -1,0 +1,79 @@
+// Testa as travas de privacidade do Git numa copia temporaria do repositorio, com um "GitHub" falso (repositorio local).
+//   node ferramentas/testar-travas.js
+// Nada vai para o GitHub de verdade e o projeto nao e' alterado.
+const { execFileSync, spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), os = require('os');
+const RAIZ = path.join(__dirname, '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-travas-'));
+const remoto = path.join(tmp, 'github-falso.git'), copia = path.join(tmp, 'copia');
+const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '' };
+const git = (...a) => spawnSync('git', a, { cwd: copia, encoding: 'utf8', env });
+const ok = (r) => r.status === 0;
+const resultados = [];
+const checa = (nome, passou, detalhe) => { resultados.push(passou); console.log((passou ? 'ok   ' : 'FALHA') + ' | ' + nome + (detalhe ? ' | ' + detalhe : '')); };
+const saida = r => (r.stdout + r.stderr).split('\n').filter(l => /PAROU|ok \(privacidade|  - /.test(l)).slice(0, 3).join(' / ');
+// uma palavra da lista proibida (sem mostrar qual) para simular um vazamento
+const lista = fs.readFileSync(process.env.TEM_AQUI_PROIBIDAS || path.join(os.homedir(), '.tem-aqui', 'proibidas.txt'), 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+const proibida = lista.find(p => /^[a-z]{4,}$/.test(p));
+// e-mail pessoal de mentira, montado em partes para o proprio arquivo de teste nao ter um e-mail (a trava bloquearia este arquivo)
+const EMAIL_FALSO = ['fulano.teste', 'gm' + 'ail.com'].join(String.fromCharCode(64));
+try {
+  execFileSync('git', ['init', '-q', '--bare', remoto]);
+  execFileSync('git', ['clone', '-q', RAIZ, copia], { env });
+  git('config', 'user.name', 'temaqui2026');
+  git('config', 'user.email', '2830108+temaqui2026@users.noreply.github.com');
+  git('remote', 'set-url', 'origin', remoto);
+  // a copia precisa do verificador e das ferramentas da pasta atual (podem ser mais novos que o ultimo commit)
+  for (const f of ['verificar-publico.js', 'instalar-travas.js', 'carimbar-versao.js']) fs.copyFileSync(path.join(RAIZ, 'ferramentas', f), path.join(copia, 'ferramentas', f));
+  execFileSync(process.execPath, [path.join(copia, 'ferramentas', 'instalar-travas.js')], { cwd: copia });
+  git('add', '-A'); git('commit', '-q', '-m', 'ferramentas atuais');
+
+  let r = git('push', '-q', 'origin', 'HEAD:main');
+  checa('enviar todo o histórico atual (todos os commits conferidos)', ok(r), saida(r));
+
+  fs.writeFileSync(path.join(copia, 'vazamento.txt'), 'texto com ' + proibida + ' no meio\n');
+  git('add', 'vazamento.txt');
+  r = git('commit', '-q', '-m', 'teste');
+  checa('commit com palavra proibida num arquivo: bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'vazamento.txt'); fs.rmSync(path.join(copia, 'vazamento.txt'));
+
+  fs.writeFileSync(path.join(copia, 'contato.txt'), 'fale com ' + EMAIL_FALSO + '\n');
+  git('add', 'contato.txt');
+  r = git('commit', '-q', '-m', 'teste');
+  checa('commit com e-mail pessoal num arquivo: bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'contato.txt'); fs.rmSync(path.join(copia, 'contato.txt'));
+
+  fs.writeFileSync(path.join(copia, 'ok.txt'), 'arquivo limpo\n');
+  git('add', 'ok.txt');
+  r = git('commit', '-q', '-m', 'mensagem citando ' + proibida);
+  checa('mensagem de commit com palavra proibida: bloqueada', !ok(r), saida(r));
+
+  r = git('-c', 'user.email=' + EMAIL_FALSO, 'commit', '-q', '-m', 'teste autor');
+  checa('commit com e-mail pessoal como autor: bloqueado', !ok(r), saida(r));
+
+  fs.writeFileSync(path.join(copia, 'NOTAS.md'), 'interno\n');
+  git('add', '-f', 'NOTAS.md');
+  r = git('commit', '-q', '-m', 'teste notas');
+  checa('commit com NOTAS.md (forçado): bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'NOTAS.md'); fs.rmSync(path.join(copia, 'NOTAS.md'));
+
+  // se alguem pular a trava do commit (--no-verify), a trava do envio ainda segura
+  fs.writeFileSync(path.join(copia, 'escondido.txt'), 'oi ' + proibida + '\n');
+  git('add', 'escondido.txt'); git('commit', '-q', '--no-verify', '-m', 'pulou a trava');
+  git('rm', '-q', 'escondido.txt'); git('commit', '-q', '--no-verify', '-m', 'apagou depois');
+  r = git('push', '-q', 'origin', 'HEAD:main');
+  checa('envio com commit que pulou a trava (mesmo já apagado depois): bloqueado', !ok(r), saida(r));
+  git('reset', '-q', '--hard', 'HEAD~2');
+
+  fs.writeFileSync(path.join(copia, 'limpo.txt'), 'arquivo limpo\n');
+  git('add', 'limpo.txt');
+  r = git('commit', '-q', '-m', 'arquivo limpo');
+  checa('commit limpo: passa', ok(r), saida(r));
+  r = git('push', '-q', 'origin', 'HEAD:main');
+  checa('envio limpo: passa', ok(r), saida(r));
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+const falhas = resultados.filter(x => !x).length;
+console.log(falhas ? falhas + ' FALHA(S)' : 'todos os ' + resultados.length + ' testes passaram');
+process.exit(falhas ? 1 : 0);

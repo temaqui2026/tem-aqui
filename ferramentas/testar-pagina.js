@@ -87,12 +87,13 @@ async function main() {
       await clica('[data-cat="farmacia"]');
       await clica('#fAberto');
       const abertos = await js('[...document.querySelectorAll(".item")].map(e => e.dataset.id).sort()');
-      const esperadoAbertos = ['exemplo-construcao', 'exemplo-farmacia', 'exemplo-hortifruti', 'exemplo-mercearia', 'exemplo-padaria', 'exemplo-pet', 'exemplo-posto', 'exemplo-supermercado'];
+      // abertos na segunda 10:00, conferido a' mao pelo horario de cada lugar ficticio (fechados: acougue e salao de unhas fecham segunda, peixaria e salao abrem de terca, restaurante abre 11:00, lanchonete so' a' noite)
+      const esperadoAbertos = ['bebidas', 'bicicletaria', 'construcao', 'cosmeticos', 'eletronicos', 'farmacia', 'hortifruti', 'lavarapido', 'mercearia', 'oficina', 'padaria', 'papelaria', 'pet', 'posto', 'roupas', 'supermercado'].map(id => 'exemplo-' + id);
       checa(aparelho + ': aberto agora (segunda 10:00)', JSON.stringify(abertos) === JSON.stringify(esperadoAbertos), abertos.length + ' abertos');
       await clica('#fAberto');
       await clica('#fEntrega');
       c = await conta();
-      checa(aparelho + ': faz entrega', c.lista === 7, c.resumo);
+      checa(aparelho + ': faz entrega', c.lista === 10, c.resumo);
       await clica('#fEntrega');
       await clica('#fPerto');
       for (let i = 0; i < 25 && !(await js('FILTRO.perto')); i++) await espera(200);
