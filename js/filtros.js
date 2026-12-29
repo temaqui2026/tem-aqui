@@ -47,6 +47,7 @@ function desenharBarraFiltros(qtdResultados) {
     ligados.map(o => '<button type="button" class="chip ativo" data-tirar-opcao="' + o.chave + '" aria-label="Tirar ' + esc(o.rotulo.slice(3)) + '">' + esc(o.rotulo) + ' <span class="x">✕</span></button>').join('');
   // paineis
   for (const o of OPCOES) document.getElementById(o.id).setAttribute('aria-checked', String(!!FILTRO[o.chave]));
+  document.getElementById('ordenar').value = FILTRO.perto ? 'perto' : FILTRO.ordem;
   document.querySelectorAll('#categorias [data-cat]').forEach(b => b.setAttribute('aria-pressed', String(FILTRO.categorias.has(b.dataset.cat))));
   const ver = 'Ver ' + qtdResultados + (qtdResultados === 1 ? ' lugar' : ' lugares');
   document.querySelectorAll('.botao-ver').forEach(b => { b.textContent = ver; });
@@ -63,6 +64,14 @@ function ligarFiltros() {
   document.getElementById('limparTudo').addEventListener('click', () => { FILTRO.categorias.clear(); limparOpcoes(); });
   for (const o of OPCOES) document.getElementById(o.id).addEventListener('click', () => ligarOpcao(o.chave, !FILTRO[o.chave]));
   document.getElementById('atalhos').addEventListener('click', e => { const a = e.target.closest('[data-atalho]'); if (a) alternarCategoria(a.dataset.atalho); });
+  // ordem da lista: 'Mais perto de mim' e' o mesmo que ligar o Perto de mim; as outras ficam guardadas no aparelho
+  document.getElementById('ordenar').addEventListener('change', async e => {
+    const v = e.target.value;
+    if (v === 'perto') { await ligarOpcao('perto', true); atualizar(); return; }   // se a localizacao falhar, volta a ordem anterior
+    FILTRO.ordem = v;
+    try { localStorage.setItem(CHAVE_ORDEM_LISTA, v); } catch { }
+    if (FILTRO.perto) ligarOpcao('perto', false); else atualizar();
+  });
   document.getElementById('ativos').addEventListener('click', e => {
     const cat = e.target.closest('[data-tirar-cat]'), opcao = e.target.closest('[data-tirar-opcao]');
     if (cat) alternarCategoria(cat.dataset.tirarCat);

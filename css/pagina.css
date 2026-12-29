@@ -135,3 +135,8 @@ body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:
 .painel-janela h2 small { font-weight: 400; font-size: 13px; color: #5b6475; }
 .cabeca-cat .sutil { font-size: 13px; }
 .corpo-painel { padding-top: 6px; }
+
+/* Linha de cima da lista: quantidade e ordem */
+.resumo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ordenar { font-size: 13px; color: #5b6475; white-space: nowrap; }
+.ordenar select { font-size: 13px; padding: 3px 6px; border: 1px solid #cfd6e2; border-radius: 8px; background: #fff; color: #1d2433; margin-left: 4px; }

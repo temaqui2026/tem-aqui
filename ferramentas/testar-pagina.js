@@ -57,7 +57,7 @@ async function main() {
     await cdp('Browser.grantPermissions', { permissions: ['geolocation'], origin: new URL(base).origin });
 
     const checa = (nome, ok, detalhe) => { resultados.push({ nome, ok, detalhe }); console.log((ok ? 'ok   ' : 'FALHA') + ' | ' + nome + (detalhe !== undefined ? ' | ' + detalhe : '')); };
-    const conta = () => js('({ lista: document.querySelectorAll(".item").length, pinos: document.querySelectorAll(".leaflet-marker-icon").length, resumo: document.getElementById("resumo").textContent })');
+    const conta = () => js('({ lista: document.querySelectorAll(".item").length, pinos: document.querySelectorAll(".leaflet-marker-icon").length, resumo: document.getElementById("contagem").textContent })');
     const digita = t => js(`(() => { const c = document.getElementById('campoBusca'); c.value = ${JSON.stringify(t)}; c.dispatchEvent(new Event('input')); return true; })()`);
     const clica = sel => js(`(() => { document.querySelector(${JSON.stringify(sel)}).click(); return true; })()`);
     const print = async nome => { if (!PRINTS) return; fs.mkdirSync(PRINTS, { recursive: true }); await espera(1500); const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(PRINTS, nome + '.png'), Buffer.from(r.result.data, 'base64')); };
@@ -105,6 +105,25 @@ async function main() {
       await clica('#limparTudo');
       c = await conta();
       checa(aparelho + ': Limpar tudo (some a linha "Filtrando por" e o número)', c.lista === total && (await ativos()).length === 0 && (await js('document.getElementById("filtrando").hidden')) && (await js('getComputedStyle(document.getElementById("qtdCategorias")).display === "none"')), c.resumo);
+      // ordem da lista (escolha "Ordenar:" em cima da lista)
+      const linhas = () => js('[...document.querySelectorAll(".item")].map(e => ({ nome: e.querySelector(".titulo .nome").textContent, aberto: !!e.querySelector(".estado.aberto") }))');
+      const ordenar = v => js(`(() => { const s = document.getElementById('ordenar'); s.value = '${v}'; s.dispatchEvent(new Event('change')); return true; })()`);
+      const emOrdemAZ = l => l.every((x, i) => i === 0 || l[i - 1].nome.localeCompare(x.nome, 'pt-BR') <= 0);
+      let lst = await linhas();
+      const iFechado = lst.findIndex(x => !x.aberto);
+      const abertosPrimeiro = iFechado > 0 && lst.slice(iFechado).every(x => !x.aberto) && emOrdemAZ(lst.slice(0, iFechado)) && emOrdemAZ(lst.slice(iFechado));
+      checa(aparelho + ': lista mostra como está ordenada ("Abertos primeiro, depois A–Z")', (await js('document.getElementById("ordenar").selectedOptions[0].textContent')) === 'Abertos primeiro, depois A–Z' && abertosPrimeiro, lst.slice(0, 2).map(x => x.nome).join(', ') + ' … ' + iFechado + ' abertos');
+      await ordenar('nome');
+      lst = await linhas();
+      checa(aparelho + ': Ordenar por nome (A–Z)', emOrdemAZ(lst) && lst[0].nome.startsWith('Açougue'), lst.slice(0, 3).map(x => x.nome).join(', '));
+      await cdp('Page.reload', {});
+      for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
+      checa(aparelho + ': ordem da lista lembrada ao abrir de novo', (await js('document.getElementById("ordenar").value')) === 'nome' && emOrdemAZ(await linhas()));
+      await ordenar('perto');
+      for (let i = 0; i < 25 && !(await js('FILTRO.perto')); i++) await espera(200);
+      checa(aparelho + ': "Mais perto de mim" liga o Perto de mim', (await js('FILTRO.perto')) && JSON.stringify(await ativos()) === '["perto"]' && (await js('document.querySelector(".item .dist") !== null')));
+      await ordenar('abertos');
+      checa(aparelho + ': voltar para "Abertos primeiro" desliga o Perto de mim', !(await js('FILTRO.perto')) && (await ativos()).length === 0 && (await js('document.getElementById("ordenar").value')) === 'abertos');
       await abreFiltrar(); await clica('#fAberto'); await fechaFiltrar();
       const abertos = await js('[...document.querySelectorAll(".item")].map(e => e.dataset.id).sort()');
       // abertos na segunda 10:00, conferido a' mao pelo horario de cada lugar ficticio (fechados: acougue e salao de unhas fecham segunda, peixaria e salao abrem de terca, restaurante abre 11:00, lanchonete so' a' noite)
@@ -121,6 +140,7 @@ async function main() {
       const perto = await js('[...document.querySelectorAll(".item")].map(e => ({ id: e.dataset.id, d: e.querySelector(".dist")?.textContent }))');
       const distOk = perto.every(p => p.d) && perto.map(p => parseFloat(p.d.replace(',', '.')) * (p.d.includes('km') ? 1000 : 1)).every((v, i, a) => i === 0 || v >= a[i - 1]);
       checa(aparelho + ': perto de mim (ordenado por distância)', distOk && perto.length === total, perto.slice(0, 3).map(p => p.id.replace('exemplo-', '') + ' ' + p.d).join(', '));
+      checa(aparelho + ': com Perto de mim, a lista mostra "Mais perto de mim"', (await js('document.getElementById("ordenar").value')) === 'perto');
       await print(aparelho + '-2-perto');
       await clica('#ativos [data-tirar-opcao="perto"]');
       await clica('.item[data-id="exemplo-acougue"]');

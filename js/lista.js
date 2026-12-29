@@ -23,8 +23,8 @@ function htmlResumo(lugar, estado, noMapa) {
 function desenharLista(itens) {
   const ul = document.getElementById('lista');
   const total = DADOS.lugares.length;
-  document.getElementById('resumo').textContent = itens.length === total
-    ? total + (total === 1 ? ' lugar cadastrado' : ' lugares cadastrados')
+  document.getElementById('contagem').textContent = itens.length === total
+    ? total + (total === 1 ? ' lugar' : ' lugares')
     : itens.length + ' de ' + total + ' lugares';
   if (!itens.length) {
     ul.innerHTML = '<li class="vazio">Nada encontrado com essa busca e esses filtros.</li>';

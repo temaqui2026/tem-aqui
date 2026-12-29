@@ -1,6 +1,8 @@
 // Estado da busca e dos filtros, e o calculo da lista de resultados
 // categorias: varias ao mesmo tempo (vazio = todas)
-const FILTRO = { texto: '', categorias: new Set(), aberto: false, entrega: false, perto: false, eu: null };
+// ordem da lista: 'abertos' (abertos primeiro, depois A-Z), 'nome' (A-Z) ou 'perto' (= filtro Perto de mim ligado)
+const CHAVE_ORDEM_LISTA = 'temAqui.ordemLista';
+const FILTRO = { texto: '', categorias: new Set(), aberto: false, entrega: false, perto: false, eu: null, ordem: (() => { try { return localStorage.getItem(CHAVE_ORDEM_LISTA) === 'nome' ? 'nome' : 'abertos'; } catch { return 'abertos'; } })() };
 
 // hora "agora": pode ser trocada para teste com ?agora=2026-12-28T10:00 no endereco
 function agora() {
@@ -18,9 +20,10 @@ function resultados() {
     .filter(l => !FILTRO.entrega || l.entrega === true)
     .map(l => ({ lugar: l, estado: Horario.estado(l.horario, quando), dist: FILTRO.eu ? distancia(FILTRO.eu.lat, FILTRO.eu.lng, l.lat, l.lng) : null }))
     .filter(i => !FILTRO.aberto || i.estado.aberto === true);
-  // ordem: perto de mim = por distancia; senao abertos primeiro e depois por nome
-  itens.sort(FILTRO.perto && FILTRO.eu
-    ? (a, b) => a.dist - b.dist
-    : (a, b) => (b.estado.aberto === true) - (a.estado.aberto === true) || a.lugar.nome.localeCompare(b.lugar.nome, 'pt-BR'));
+  // ordem: perto de mim = por distancia; 'nome' = A-Z; 'abertos' = abertos primeiro e depois A-Z
+  const porNome = (a, b) => a.lugar.nome.localeCompare(b.lugar.nome, 'pt-BR');
+  itens.sort(FILTRO.perto && FILTRO.eu ? (a, b) => a.dist - b.dist
+    : FILTRO.ordem === 'nome' ? porNome
+    : (a, b) => (b.estado.aberto === true) - (a.estado.aberto === true) || porNome(a, b));
   return itens;
 }
