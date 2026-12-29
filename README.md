@@ -74,8 +74,12 @@ Descartado. As regras do Google Maps Platform proíbem guardar nomes e endereço
 
 - **Tela inicial**: mapa da cidade escolhida (Leaflet + OpenStreetMap) com um ícone por lugar, por categoria. Botão "onde estou" (GPS).
 - **Busca**: por nome, categoria ou produto/palavra-chave ("remédio", "carne", "pão"), sem acento e sem diferença de maiúsculas.
-- **Filtros**: categoria, "aberto agora", "faz entrega", "perto de mim". Todas as categorias aparecem, com a quantidade de lugares de cada uma (as sem lugar ficam mais claras).
-- **Ordem das categorias**: botão **↔ Organizar** → arrastar as categorias (mouse ou dedo; a barra rola sozinha perto da borda) → **✔ Pronto**. A ordem fica guardada só no aparelho; "Voltar à ordem padrão" desfaz. Categoria nova entra no fim.
+- **Filtros** (botão **⚙ Filtros**, que mostra quantos estão ligados): abre um painel (no celular sobe de baixo) com:
+  - **Mostrar só**, cada um com a explicação na tela: **🟢 Aberto agora** (só os lugares abertos neste horário), **🛵 Faz entrega** (só os que entregam em casa), **📍 Perto de mim** (do mais perto para o mais longe, com a distância; usa a localização só no aparelho);
+  - **Categorias** em grade, com a quantidade de lugares de cada uma; dá para escolher **várias ao mesmo tempo**;
+  - **↔ Organizar**: arrastar as categorias na grade (mouse ou dedo; o painel rola sozinho perto da borda) → **✔ Pronto**. A ordem fica guardada só no aparelho; "Voltar à ordem padrão" desfaz;
+  - **Limpar filtros** e **Ver N lugares** (mostra quantos lugares vão aparecer e fecha o painel).
+- **Barra da tela principal**: os **filtros ligados** aparecem como botões com ✕ (um toque tira) e, ao lado, **atalhos** das 4 primeiras categorias da sua ordem (um toque liga).
 - **Lista**: nome, categoria, aberto agora / fecha às…, faz entrega, telefone e WhatsApp (toque para ligar ou abrir conversa), endereço, distância e "como chegar" (abre o app de mapas do celular).
 - **Funciona sem internet**: a lista e o mapa já vistos ficam guardados no celular.
 - **Cidade genérica**: `cidades.json` diz quais cidades existem e qual é a padrão; cada uma tem `cidades/<cidade>/cidade.json` (nome, centro e zoom do mapa) + `lugares.json`.
@@ -100,7 +104,8 @@ tem-aqui/
   js/mapa.js                  mapa, ícones por categoria, "você está aqui"
   js/busca.js                 filtros e ordem da lista
   js/lista.js                 lista e balão de cada lugar
-  js/categorias.js            botões das categorias e a ordem arrastável (modo Organizar)
+  js/filtros.js               botão Filtros, painel, filtros ligados com ✕ e atalhos
+  js/categorias.js            grade de categorias do painel e a ordem arrastável (modo Organizar)
   js/inicio.js                liga tudo (botões, busca, GPS)
   vendor/leaflet/             Leaflet 1.9.4 (igual ao oficial) + LICENSE
   cidades.json                cidades cadastradas e a padrão
@@ -129,7 +134,7 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
-- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 28 verificações no computador e 28 no celular: lugares no mapa e na lista, busca sem acento, categoria, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 35 verificações no computador e 35 no celular: lugares no mapa e na lista, busca sem acento, painel de filtros, várias categorias, ✕ da barra, limpar, aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque, atalhos e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
 - Depois de mudar qualquer `.js`/`.css`/`index.html`: `node ferramentas/carimbar-versao.js`. O GitHub Pages manda o navegador guardar os arquivos por 10 minutos (`Cache-Control: max-age=600`, medido). Com a versão no endereço de cada arquivo, o navegador nunca junta arquivo novo com antigo; e a página compara a sua versão com `versao.json` ao abrir e, se estiver velha, se atualiza sozinha (busca o `index.html` direto no servidor e recarrega, no máximo 1 vez por versão).
 - Teste da atualização: `node ferramentas/testar-atualizacao.js` (servidor local com o mesmo cache de 10 min; 4 casos: sem a melhoria o erro de arquivo renomeado aparece; com ela a página se atualiza sozinha; texto novo aparece já na 1ª abertura; arquivo que sumiu de verdade mostra o erro sem ficar recarregando).
 - Antes de publicar: `node ferramentas/verificar-publico.js` (também confere se as versões do index.html estão em dia) (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).

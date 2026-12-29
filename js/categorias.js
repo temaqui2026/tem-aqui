@@ -1,5 +1,5 @@
-// Botoes das categorias (filtro) e a ordem deles, que o usuario arruma arrastando no modo "Organizar".
-// A ordem fica guardada so' no aparelho. Categorias novas (que nao estavam na ordem salva) entram no fim.
+// Grade de categorias do painel de filtros (varias ao mesmo tempo) e a ordem delas, que o usuario arruma arrastando no modo "Organizar".
+// A ordem fica guardada so' no aparelho; as primeiras aparecem como atalho na barra. Categorias novas entram no fim.
 const CHAVE_ORDEM = 'temAqui.ordemCategorias';
 let organizando = false;
 
@@ -16,29 +16,31 @@ function salvarOrdem() {
   try { localStorage.setItem(CHAVE_ORDEM, JSON.stringify(ids)); } catch { }
 }
 
-// todas as categorias aparecem; a quantidade de lugares de cada uma vai no final do botao
+// todas as categorias aparecem, com a quantidade de lugares de cada uma
 function montarCategorias() {
   const qtd = {};
   for (const l of DADOS.lugares) qtd[l.categoria] = (qtd[l.categoria] || 0) + 1;
   document.getElementById('categorias').innerHTML = ordemCategorias().map(c =>
-    '<button type="button" class="chip cat' + (qtd[c.id] ? '' : ' vazia') + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (FILTRO.categoria === c.id) + '">' +
-    esc(c.icone) + ' ' + esc(c.nome) + ' <span class="qtd">' + (qtd[c.id] || 0) + '</span></button>').join('');
+    '<button type="button" class="cat' + (qtd[c.id] ? '' : ' vazia') + '" data-cat="' + esc(c.id) + '" aria-pressed="' + FILTRO.categorias.has(c.id) + '">' +
+    '<span class="ic">' + esc(c.icone) + '</span><span class="nome">' + esc(c.nome) + '</span><span class="qtd">' + (qtd[c.id] || 0) + '</span></button>').join('');
 }
 
 function alternarOrganizar(ligar) {
   organizando = ligar;
-  // no modo Organizar a barra mostra so' as categorias (os outros filtros somem), para sobrar espaco para arrastar
   document.getElementById('categorias').classList.toggle('organizando', ligar);
-  document.querySelector('.filtros').classList.toggle('organizando', ligar);
+  const b = document.getElementById('organizar');
+  b.textContent = ligar ? '✔ Pronto' : '↔ Organizar';
+  b.setAttribute('aria-pressed', String(ligar));
   document.getElementById('dicaOrganizar').hidden = !ligar;
-  if (!ligar) salvarOrdem();
+  if (!ligar) { salvarOrdem(); atualizar(); }   // atalhos da barra seguem a ordem nova
 }
 
-// arrastar com mouse ou dedo (Pointer Events); so' no modo Organizar, para nao atrapalhar a rolagem da barra
-function ligarArrastar(div) {
+// arrastar com mouse ou dedo (Pointer Events) na grade; so' no modo Organizar, para nao atrapalhar a rolagem do painel
+function ligarArrastar(grade) {
+  const caixaRolagem = document.getElementById('corpoFiltros');
   let arrastando = null, rolagem = null;
   const parar = () => { if (!arrastando) return; arrastando.classList.remove('arrastando'); arrastando = null; clearInterval(rolagem); rolagem = null; };
-  div.addEventListener('pointerdown', e => {
+  grade.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-cat]');
     if (!organizando || !b) return;
     e.preventDefault();
@@ -46,42 +48,40 @@ function ligarArrastar(div) {
     b.classList.add('arrastando');
     try { b.setPointerCapture(e.pointerId); } catch { }
   });
-  div.addEventListener('pointermove', e => {
+  grade.addEventListener('pointermove', e => {
     if (!arrastando) return;
     e.preventDefault();
-    // rola a barra quando o dedo chega perto da borda
-    const caixa = div.parentElement.getBoundingClientRect();
+    // rola o painel quando o dedo chega perto da borda de cima ou de baixo
+    const caixa = caixaRolagem.getBoundingClientRect();
     clearInterval(rolagem); rolagem = null;
-    const passo = e.clientX < caixa.left + 40 ? -12 : e.clientX > caixa.right - 40 ? 12 : 0;
-    if (passo) rolagem = setInterval(() => { div.parentElement.scrollLeft += passo; }, 30);
-    // coloca o botao arrastado antes ou depois do botao que esta' embaixo do dedo
-    const alvo = [...div.querySelectorAll('[data-cat]')].find(x => { const r = x.getBoundingClientRect(); return x !== arrastando && e.clientX >= r.left && e.clientX <= r.right; });
+    const passo = e.clientY < caixa.top + 40 ? -12 : e.clientY > caixa.bottom - 40 ? 12 : 0;
+    if (passo) rolagem = setInterval(() => { caixaRolagem.scrollTop += passo; }, 30);
+    // coloca a categoria arrastada antes ou depois da que esta' embaixo do dedo (a grade e' lida da esquerda para a direita)
+    const alvo = [...grade.querySelectorAll('[data-cat]')].find(x => { const r = x.getBoundingClientRect(); return x !== arrastando && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
     if (!alvo) return;
     const r = alvo.getBoundingClientRect();
     const antesDe = e.clientX < r.left + r.width / 2 ? alvo : alvo.nextSibling;
     if (antesDe === arrastando || antesDe === arrastando.nextSibling) return;   // ja' esta' nesse lugar
-    div.insertBefore(arrastando, antesDe);
+    grade.insertBefore(arrastando, antesDe);
     // mover o botao no HTML solta a "captura" do dedo/mouse; pega de novo para continuar recebendo o movimento
     try { arrastando.setPointerCapture(e.pointerId); } catch { }
   });
-  div.addEventListener('pointerup', parar);
-  div.addEventListener('pointercancel', parar);
+  grade.addEventListener('pointerup', parar);
+  grade.addEventListener('pointercancel', parar);
 }
 
 function ligarCategorias() {
-  const div = document.getElementById('categorias');
-  div.addEventListener('click', e => {
+  const grade = document.getElementById('categorias');
+  grade.addEventListener('click', e => {
     const b = e.target.closest('[data-cat]');
     if (!b || organizando) return;
-    FILTRO.categoria = FILTRO.categoria === b.dataset.cat ? null : b.dataset.cat;
-    div.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.cat === FILTRO.categoria)));
-    atualizar();
+    alternarCategoria(b.dataset.cat);
   });
-  ligarArrastar(div);
-  document.getElementById('organizar').addEventListener('click', () => { alternarOrganizar(true); document.querySelector('.filtros').scrollLeft = 0; });
-  document.getElementById('prontoOrganizar').addEventListener('click', () => alternarOrganizar(false));
+  ligarArrastar(grade);
+  document.getElementById('organizar').addEventListener('click', () => alternarOrganizar(!organizando));
   document.getElementById('ordemPadrao').addEventListener('click', () => {
     try { localStorage.removeItem(CHAVE_ORDEM); } catch { }
     montarCategorias();
+    atualizar();
   });
 }

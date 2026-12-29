@@ -81,27 +81,44 @@ async function main() {
       await digita('xyz-nao-existe');
       checa(aparelho + ': busca sem resultado mostra aviso', (await js('document.querySelector(".vazio") !== null')));
       await digita('');
-      await clica('[data-cat="farmacia"]');
+      // filtros: painel (botao Filtros) com chaves explicadas e grade de categorias (varias ao mesmo tempo)
+      const abrePainel = () => clica('#abrirFiltros');
+      const fechaPainel = () => clica('#verLugares');
+      const ativos = () => js('[...document.querySelectorAll("#ativos .chip")].map(b => b.dataset.tirarCat || b.dataset.tirarOpcao)');
+      await abrePainel();
+      checa(aparelho + ': botão Filtros abre o painel com as chaves explicadas', (await js('document.getElementById("painelFiltros").open')) && (await js('document.getElementById("fAberto").textContent')).includes('Só os lugares abertos neste horário'));
+      await clica('#categorias [data-cat="farmacia"]');
+      checa(aparelho + ': botão do painel mostra quantos lugares vai ver', (await js('document.getElementById("verLugares").textContent')) === 'Ver 1 lugar', await js('document.getElementById("verLugares").textContent'));
+      await fechaPainel();
       c = await conta();
-      checa(aparelho + ': categoria Farmácia', c.lista === 1 && c.pinos === 1, c.resumo);
-      await clica('[data-cat="farmacia"]');
-      await clica('#fAberto');
+      checa(aparelho + ': categoria Farmácia', c.lista === 1 && c.pinos === 1 && !(await js('document.getElementById("painelFiltros").open')), c.resumo);
+      await abrePainel(); await clica('#categorias [data-cat="padaria"]'); await fechaPainel();
+      c = await conta();
+      checa(aparelho + ': várias categorias ao mesmo tempo (Farmácia + Padaria)', c.lista === 2 && JSON.stringify((await ativos()).sort()) === '["farmacia","padaria"]' && (await js('document.getElementById("qtdFiltros").textContent')) === '2', c.resumo + ' | ligados: ' + (await ativos()).join(', '));
+      await clica('#ativos [data-tirar-cat="farmacia"]');
+      c = await conta();
+      checa(aparelho + ': tocar no ✕ da barra tira o filtro', c.lista === 1 && JSON.stringify(await ativos()) === '["padaria"]', c.resumo);
+      await abrePainel(); await clica('#limparFiltros'); await fechaPainel();
+      c = await conta();
+      checa(aparelho + ': Limpar filtros', c.lista === total && (await ativos()).length === 0 && (await js('getComputedStyle(document.getElementById("qtdFiltros")).display === "none"')), c.resumo);
+      await abrePainel(); await clica('#fAberto'); await fechaPainel();
       const abertos = await js('[...document.querySelectorAll(".item")].map(e => e.dataset.id).sort()');
       // abertos na segunda 10:00, conferido a' mao pelo horario de cada lugar ficticio (fechados: acougue e salao de unhas fecham segunda, peixaria e salao abrem de terca, restaurante abre 11:00, lanchonete so' a' noite)
       const esperadoAbertos = ['bebidas', 'bicicletaria', 'construcao', 'cosmeticos', 'eletronicos', 'farmacia', 'hortifruti', 'lavarapido', 'mercearia', 'oficina', 'padaria', 'papelaria', 'pet', 'posto', 'roupas', 'supermercado'].map(id => 'exemplo-' + id);
-      checa(aparelho + ': aberto agora (segunda 10:00)', JSON.stringify(abertos) === JSON.stringify(esperadoAbertos), abertos.length + ' abertos');
-      await clica('#fAberto');
-      await clica('#fEntrega');
+      checa(aparelho + ': aberto agora (segunda 10:00)', JSON.stringify(abertos) === JSON.stringify(esperadoAbertos) && JSON.stringify(await ativos()) === '["aberto"]', abertos.length + ' abertos');
+      await clica('#ativos [data-tirar-opcao="aberto"]');
+      await abrePainel(); await clica('#fEntrega'); await fechaPainel();
       c = await conta();
       checa(aparelho + ': faz entrega', c.lista === 10, c.resumo);
-      await clica('#fEntrega');
-      await clica('#fPerto');
+      await clica('#ativos [data-tirar-opcao="entrega"]');
+      await abrePainel(); await clica('#fPerto');
       for (let i = 0; i < 25 && !(await js('FILTRO.perto')); i++) await espera(200);
+      await fechaPainel();
       const perto = await js('[...document.querySelectorAll(".item")].map(e => ({ id: e.dataset.id, d: e.querySelector(".dist")?.textContent }))');
       const distOk = perto.every(p => p.d) && perto.map(p => parseFloat(p.d.replace(',', '.')) * (p.d.includes('km') ? 1000 : 1)).every((v, i, a) => i === 0 || v >= a[i - 1]);
       checa(aparelho + ': perto de mim (ordenado por distância)', distOk && perto.length === total, perto.slice(0, 3).map(p => p.id.replace('exemplo-', '') + ' ' + p.d).join(', '));
       await print(aparelho + '-2-perto');
-      await clica('#fPerto');
+      await clica('#ativos [data-tirar-opcao="perto"]');
       await clica('.item[data-id="exemplo-acougue"]');
       await espera(600);
       const balao = await js('document.querySelector(".leaflet-popup-content")?.textContent || ""');
@@ -144,53 +161,60 @@ async function main() {
       await print(aparelho + '-4-cidades');
       await clica('#fecharCidade');
 
-      // ordem das categorias: arrastar (mouse no PC, dedo no celular) no modo Organizar
+      // ordem das categorias: no painel, modo Organizar, arrastar na grade (mouse no PC, dedo no celular)
       const ordem = () => js('[...document.querySelectorAll("#categorias [data-cat]")].map(b => b.dataset.cat)');
+      const atalhos = () => js('[...document.querySelectorAll("#atalhos [data-atalho]")].map(b => b.dataset.atalho)');
       const caixa = sel => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
       const ponteiro = (tipo, x, y) => celular
         ? cdp('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[tipo], touchPoints: tipo === 'up' ? [] : [{ x, y }] })
         : cdp('Input.dispatchMouseEvent', { type: { down: 'mousePressed', move: 'mouseMoved', up: 'mouseReleased' }[tipo], x, y, button: 'left', buttons: tipo === 'up' ? 0 : 1, clickCount: 1 });
-      // arrasta o botao ate' a borda esquerda (a barra rola sozinha) e solta sobre o botao da posicao desejada
+      // arrasta ate' a borda de cima do painel (ele rola sozinho ate' o comeco da grade) e solta na posicao desejada
       const arrastarPara = async (id, posicao) => {
-        await js(`document.querySelector('[data-cat="${id}"]').scrollIntoView({ inline: 'center', block: 'nearest' }) || true`);
+        await js(`document.querySelector('#categorias [data-cat="${id}"]').scrollIntoView({ block: 'center' }) || true`);
         await espera(300);
-        let [l, t, w, h] = await caixa(`[data-cat="${id}"]`), x = l + w / 2;
-        const y = t + h / 2;
+        let [l, t, w, h] = await caixa(`#categorias [data-cat="${id}"]`);
+        let x = l + w / 2, y = t + h / 2;
+        const [, topo] = await caixa('#corpoFiltros');
         await ponteiro('down', x, y);
-        while (x > 8) { x = Math.max(6, x - 40); await ponteiro('move', x, y); await espera(20); }
-        for (let i = 0; i < 40; i++) { await ponteiro('move', 6 + (i % 2), y); await espera(50); }
-        // no caminho ate' a borda ele passou por cima dos outros; agora vai para a posicao certa
-        // (antes do botao dessa posicao se veio da direita; depois dele se ja' esta' a' esquerda)
-        for (let k = 0; k < 4 && (await ordem())[posicao] !== id; k++) {
+        while (y > topo + 12) { y = Math.max(topo + 10, y - 30); await ponteiro('move', x, y); await espera(20); }
+        for (let i = 0; i < 50; i++) { await ponteiro('move', x, topo + 10 + (i % 2)); await espera(50); }
+        // vai para a posicao certa: antes da categoria dessa posicao se veio de depois dela; depois dela se ja' passou
+        for (let k = 0; k < 6 && (await ordem())[posicao] !== id; k++) {
           const atual = (await ordem()).indexOf(id);
-          const [al, , aw] = await caixa(`#categorias [data-cat]:nth-child(${posicao + 1})`);
-          await ponteiro('move', al + aw * (atual < posicao ? 0.75 : 0.25), y); await espera(150);
+          const [al, at, aw, ah] = await caixa(`#categorias [data-cat]:nth-child(${posicao + 1})`);
+          x = al + aw * (atual < posicao ? 0.75 : 0.25); y = at + ah / 2;
+          await ponteiro('move', x, y); await espera(150);
         }
         await ponteiro('up', x, y);
         await espera(200);
       };
       if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
       // comeca da ordem padrao (o PC e o celular usam o mesmo navegador de teste)
-      await js("localStorage.removeItem('temAqui.ordemCategorias'); montarCategorias(); true");
+      await js("localStorage.removeItem('temAqui.ordemCategorias'); montarCategorias(); atualizar(); true");
       const antes = await ordem();
       checa(aparelho + ': começa na ordem padrão (Pet shop não é o 1º)', antes[0] !== 'pet', antes.slice(0, 3).join(', '));
-      checa(aparelho + ': todas as categorias aparecem (' + DADOS_CATEGORIAS + ')', antes.length === DADOS_CATEGORIAS, antes.length + ' botões');
+      checa(aparelho + ': todas as categorias no painel (' + DADOS_CATEGORIAS + ')', antes.length === DADOS_CATEGORIAS, antes.length + ' categorias');
+      checa(aparelho + ': atalhos na barra = 4 primeiras categorias', JSON.stringify(await atalhos()) === JSON.stringify(antes.slice(0, 4)), (await atalhos()).join(', '));
+      await abrePainel();
       await clica('#organizar');
       checa(aparelho + ': modo Organizar mostra a dica', !(await js('document.getElementById("dicaOrganizar").hidden')));
       await arrastarPara('pet', 0);
       await arrastarPara('farmacia', 1);
       await arrastarPara('mercearia', 2);
-      await clica('#prontoOrganizar');
+      await print(aparelho + '-5-organizar');
+      await clica('#organizar');
       const depois = await ordem();
       checa(aparelho + ': arrastar deixa Pet shop, Farmácia e Mercearia primeiro', depois.slice(0, 3).join(',') === 'pet,farmacia,mercearia' && depois.length === antes.length, depois.slice(0, 5).join(', '));
-      await print(aparelho + '-5-ordem');
+      await fechaPainel();
+      checa(aparelho + ': atalhos da barra seguem a ordem nova', (await atalhos()).slice(0, 3).join(',') === 'pet,farmacia,mercearia', (await atalhos()).join(', '));
+      await print(aparelho + '-6-barra');
       await cdp('Page.reload', {});
       for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
-      checa(aparelho + ': ordem lembrada ao abrir de novo', (await ordem()).slice(0, 3).join(',') === 'pet,farmacia,mercearia', (await ordem()).slice(0, 3).join(', '));
-      await clica('[data-cat="farmacia"]');
+      checa(aparelho + ': ordem lembrada ao abrir de novo', (await ordem()).slice(0, 3).join(',') === 'pet,farmacia,mercearia' && (await atalhos()).slice(0, 3).join(',') === 'pet,farmacia,mercearia', (await atalhos()).join(', '));
+      await clica('#atalhos [data-atalho="farmacia"]');
       c = await conta();
-      checa(aparelho + ': depois de organizar, tocar na categoria ainda filtra', c.lista === 1, c.resumo);
-      await clica('[data-cat="farmacia"]');
+      checa(aparelho + ': tocar no atalho filtra e ele vira filtro ligado com ✕', c.lista === 1 && JSON.stringify(await ativos()) === '["farmacia"]' && !(await atalhos()).includes('farmacia'), c.resumo);
+      await clica('#ativos [data-tirar-cat="farmacia"]');
       if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
       checa(aparelho + ': sem erro no console', erros.length === 0, erros.join(' | ') || 'nenhum');
     }

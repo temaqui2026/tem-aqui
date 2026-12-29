@@ -9,18 +9,8 @@ function atualizar() {
   const itens = resultados();
   desenharLista(itens);
   desenharMarcadores(itens);
+  desenharBarraFiltros(itens.length);
   document.getElementById('limparBusca').hidden = !FILTRO.texto;
-}
-
-function alternar(id, chave, depois) {
-  const b = document.getElementById(id);
-  b.addEventListener('click', async () => {
-    const ligar = !FILTRO[chave];
-    if (depois && ligar && !(await depois())) return;
-    FILTRO[chave] = ligar;
-    b.setAttribute('aria-pressed', String(ligar));
-    atualizar();
-  });
 }
 
 // pede a localizacao ao navegador (so' funciona em HTTPS ou no proprio computador); nunca e' enviada a lugar nenhum
@@ -49,15 +39,12 @@ function pedirLocalizacao(idadeMaxima = 60000) {
   iniciarMapa(DADOS.cidade);
   montarCategorias();
   ligarCategorias();
+  ligarFiltros();
   ligarEscolhaCidade();
 
   const campo = document.getElementById('campoBusca');
   campo.addEventListener('input', () => { FILTRO.texto = campo.value; atualizar(); });
   document.getElementById('limparBusca').addEventListener('click', () => { campo.value = ''; FILTRO.texto = ''; atualizar(); campo.focus(); });
-
-  alternar('fAberto', 'aberto');
-  alternar('fEntrega', 'entrega');
-  alternar('fPerto', 'perto', pedirLocalizacao);
 
   document.getElementById('lista').addEventListener('click', e => {
     if (e.target.closest('a, summary, details')) return;

@@ -47,7 +47,7 @@ async function usarMinhaLocalizacao() {
 async function trocarCidade(id) {
   const cidade = await carregarCidade(id);
   mostrarNomeCidade();
-  FILTRO.categoria = null;
+  FILTRO.categorias.clear();
   irParaCidade(cidade);
   montarCategorias();
   atualizar();

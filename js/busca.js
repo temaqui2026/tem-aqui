@@ -1,5 +1,6 @@
 // Estado da busca e dos filtros, e o calculo da lista de resultados
-const FILTRO = { texto: '', categoria: null, aberto: false, entrega: false, perto: false, eu: null };
+// categorias: varias ao mesmo tempo (vazio = todas)
+const FILTRO = { texto: '', categorias: new Set(), aberto: false, entrega: false, perto: false, eu: null };
 
 // hora "agora": pode ser trocada para teste com ?agora=2026-12-28T10:00 no endereco
 function agora() {
@@ -12,7 +13,7 @@ function resultados() {
   const palavras = normalizar(FILTRO.texto).split(' ').filter(Boolean);
   const quando = agora();
   let itens = DADOS.lugares
-    .filter(l => !FILTRO.categoria || l.categoria === FILTRO.categoria)
+    .filter(l => !FILTRO.categorias.size || FILTRO.categorias.has(l.categoria))
     .filter(l => palavras.every(p => l._busca.includes(p)))
     .filter(l => !FILTRO.entrega || l.entrega === true)
     .map(l => ({ lugar: l, estado: Horario.estado(l.horario, quando), dist: FILTRO.eu ? distancia(FILTRO.eu.lat, FILTRO.eu.lng, l.lat, l.lng) : null }))

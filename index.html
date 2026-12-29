@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d47a1">
   <meta name="description" content="Buscador de estabelecimentos da cidade: mapa, busca e filtros">
-  <meta name="versao" content="1be76e48b51a">
+  <meta name="versao" content="03ae89be52a3">
   <title>Tem Aqui?</title>
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=340720ef">
-  <link rel="stylesheet" href="css/pagina.css?v=31e5e8d6">
-  <link rel="stylesheet" href="css/celular.css?v=8dcef0c9">
+  <link rel="stylesheet" href="css/pagina.css?v=a2017f13">
+  <link rel="stylesheet" href="css/celular.css?v=07255b55">
 </head>
 <body>
   <header class="topo">
@@ -23,14 +23,10 @@
   </header>
 
   <nav class="filtros" aria-label="Filtros">
-    <button type="button" class="chip" id="fAberto" aria-pressed="false">🟢 Aberto agora</button>
-    <button type="button" class="chip" id="fEntrega" aria-pressed="false">🛵 Faz entrega</button>
-    <button type="button" class="chip" id="fPerto" aria-pressed="false">📍 Perto de mim</button>
-    <span class="separador"></span>
-    <button type="button" class="chip organizar" id="organizar" aria-pressed="false" title="Mudar a ordem das categorias">↔ Organizar</button>
-    <div class="categorias" id="categorias"></div>
+    <button type="button" class="chip botao-filtros" id="abrirFiltros" aria-haspopup="dialog">⚙ Filtros <span class="qtd" id="qtdFiltros" hidden></span></button>
+    <div class="ativos" id="ativos" aria-label="Filtros ligados (toque para tirar)"></div>
+    <div class="atalhos" id="atalhos" aria-label="Atalhos: suas primeiras categorias"></div>
   </nav>
-  <div class="dica-organizar" id="dicaOrganizar" hidden>Arraste as categorias para a ordem que quiser. <button type="button" class="pronto" id="prontoOrganizar">✔ Pronto</button> <button type="button" id="ordemPadrao">Voltar à ordem padrão</button></div>
 
   <main class="conteudo">
     <section class="painel" id="painel" aria-label="Resultados">
@@ -39,6 +35,20 @@
     </section>
     <div class="mapa" id="mapa" aria-label="Mapa"></div>
   </main>
+
+  <dialog class="painel-filtros" id="painelFiltros" aria-labelledby="tituloFiltros">
+    <div class="cabeca"><h2 id="tituloFiltros">Filtros</h2><button type="button" id="fecharFiltros" aria-label="Fechar">✕</button></div>
+    <div class="corpo-filtros" id="corpoFiltros">
+      <h3>Mostrar só</h3>
+      <button type="button" class="opcao" id="fAberto" role="switch" aria-checked="false"><span class="ic">🟢</span><span class="txt"><strong>Aberto agora</strong><small>Só os lugares abertos neste horário</small></span><span class="chave" aria-hidden="true"></span></button>
+      <button type="button" class="opcao" id="fEntrega" role="switch" aria-checked="false"><span class="ic">🛵</span><span class="txt"><strong>Faz entrega</strong><small>Só os que entregam em casa</small></span><span class="chave" aria-hidden="true"></span></button>
+      <button type="button" class="opcao" id="fPerto" role="switch" aria-checked="false"><span class="ic">📍</span><span class="txt"><strong>Perto de mim</strong><small>Do mais perto para o mais longe, com a distância (usa sua localização só no aparelho)</small></span><span class="chave" aria-hidden="true"></span></button>
+      <div class="cabeca-cat"><h3>Categorias <small>(pode escolher várias)</small></h3><button type="button" class="botao-organizar" id="organizar" aria-pressed="false">↔ Organizar</button></div>
+      <p class="dica-organizar" id="dicaOrganizar" hidden>Arraste as categorias para a ordem que quiser; as primeiras aparecem como atalho na tela. <button type="button" id="ordemPadrao">Voltar à ordem padrão</button></p>
+      <div class="grade-categorias" id="categorias"></div>
+    </div>
+    <div class="rodape-filtros"><button type="button" class="botao-limpar" id="limparFiltros">Limpar filtros</button><button type="button" class="botao-ver" id="verLugares">Ver lugares</button></div>
+  </dialog>
 
   <dialog class="escolha-cidade" id="escolhaCidade" aria-labelledby="tituloCidade">
     <div class="cabeca"><h2 id="tituloCidade">Escolher a cidade</h2><button type="button" id="fecharCidade" aria-label="Fechar">✕</button></div>
@@ -57,10 +67,11 @@
   <script src="js/texto.js?v=477ea4c0"></script>
   <script src="js/dados.js?v=aab42fdd"></script>
   <script src="js/mapa.js?v=f985d80f"></script>
-  <script src="js/busca.js?v=5829d7c3"></script>
+  <script src="js/busca.js?v=ec3ce4e4"></script>
   <script src="js/lista.js?v=c25d012f"></script>
-  <script src="js/cidades.js?v=f2a7f70f"></script>
-  <script src="js/categorias.js?v=33790c33"></script>
-  <script src="js/inicio.js?v=966594aa"></script>
+  <script src="js/cidades.js?v=b985e88d"></script>
+  <script src="js/filtros.js?v=277a1e32"></script>
+  <script src="js/categorias.js?v=352a24a1"></script>
+  <script src="js/inicio.js?v=432d2886"></script>
 </body>
 </html>
