@@ -26,6 +26,8 @@ async function main() {
   const copia = URL_SITE ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'tem-aqui-copia-'));
   if (copia) {
     for (const item of ['index.html', 'icone.svg', 'versao.json', 'css', 'js', 'vendor', 'categorias.json', 'cidades.json', 'cidades']) fs.cpSync(path.join(RAIZ, item), path.join(copia, item), { recursive: true });
+    // os testes usam os 22 lugares ficticios (1 por categoria), nao os reais
+    fs.copyFileSync(path.join(RAIZ, 'ferramentas', 'dados-de-teste', 'lugares-ficticios.json'), path.join(copia, 'cidades', 'arandu-sp', 'lugares.json'));
     const lista = JSON.parse(fs.readFileSync(path.join(copia, 'cidades.json'), 'utf8'));
     lista.cidades.push('cidade-teste');
     fs.writeFileSync(path.join(copia, 'cidades.json'), JSON.stringify(lista));
@@ -72,6 +74,21 @@ async function main() {
       let c = await conta();
       checa(aparelho + ': abre com todos os lugares', c.lista === total && c.pinos === total, c.lista + ' na lista, ' + c.pinos + ' no mapa, ' + total + ' cadastrados');
       checa(aparelho + ': nome da cidade no topo', (await js('document.getElementById("nomeCidade").textContent')).startsWith('Arandu/SP'));
+      if (URL_SITE) {
+        // site publicado: tem os lugares reais, entao confere so' o que nao depende deles
+        const publicados = (await (await fetch(base + 'cidades/arandu-sp/lugares.json', { cache: 'no-store' })).json()).length;
+        checa(aparelho + ': site publicado mostra todos os lugares cadastrados', c.lista === publicados && c.pinos === publicados, c.lista + ' de ' + publicados);
+        await clica('#abrirCategorias');
+        checa(aparelho + ': painel Categorias abre', (await js('document.getElementById("painelCategorias").open')) && (await js('document.querySelectorAll("#categorias [data-cat]").length')) === DADOS_CATEGORIAS);
+        await clica('#painelCategorias .botao-ver');
+        await clica('#abrirFiltrar');
+        checa(aparelho + ': painel Filtrar abre', await js('document.getElementById("painelFiltrar").open'));
+        await clica('#painelFiltrar .botao-ver');
+        checa(aparelho + ': lugares reais mostram a fonte e "a confirmar"', (await js('[...document.querySelectorAll(".item")].every(e => /Lugar fictício|a confirmar/.test(e.textContent))')));
+        await print(aparelho + '-site');
+        checa(aparelho + ': sem erro no console', erros.length === 0, erros.join(' | ') || 'nenhum');
+        continue;
+      }
       await print(aparelho + '-1-inicio');
       for (const [busca, esperado] of [['remedio', 'exemplo-farmacia'], ['PÃO', 'exemplo-padaria'], ['carne', 'exemplo-acougue'], ['verdura', 'exemplo-hortifruti'], ['gasolina', 'exemplo-posto']]) {
         await digita(busca);

@@ -1,4 +1,7 @@
 // Lista de resultados e o resumo de cada lugar (usado na lista e, mais curto, no balao do mapa)
+// de onde vieram os dados de um lugar que nao foi conferido pessoalmente
+const FONTE_TEXTO = { 'site-oficial': 'site oficial do lugar', 'rede-social-oficial': 'página oficial do lugar na rede social', cnes: 'cadastro oficial de saúde CNES', osm: 'OpenStreetMap' };
+
 function htmlResumo(lugar, estado, noMapa) {
   const cat = DADOS.porCategoria[lugar.categoria] || { nome: lugar.categoria, icone: '📍' };
   const tel = soNumeros(lugar.telefone), zap = soNumeros(lugar.whatsapp);
@@ -16,7 +19,9 @@ function htmlResumo(lugar, estado, noMapa) {
     (lugar.endereco ? '<div class="linha sutil">' + esc(lugar.endereco) + '</div>' : '') +
     (dias && !noMapa ? '<details class="dias"><summary>Horários da semana</summary><table>' + dias.map(d => '<tr><td>' + esc(d.dia) + '</td><td>' + esc(d.faixas) + '</td></tr>').join('') + '</table></details>' : '') +
     '<div class="botoes">' + botoes + '</div>' +
-    (lugar.fonte === 'exemplo' && !noMapa ? '<div class="linha exemplo">Lugar fictício de exemplo</div>' : '') +
+    (lugar.posicaoAproximada ? '<div class="linha sutil">📍 Posição no mapa aproximada</div>' : '') +
+    (noMapa ? '' : lugar.fonte === 'exemplo' ? '<div class="linha exemplo">Lugar fictício de exemplo</div>'
+      : FONTE_TEXTO[lugar.fonte] ? '<div class="linha exemplo">Dados da internet (' + FONTE_TEXTO[lugar.fonte] + (lugar.fonteUrl ? ', <a href="' + esc(lugar.fonteUrl) + '" target="_blank" rel="noopener">ver fonte</a>' : '') + '), a confirmar</div>' : '') +
     '</div>';
 }
 

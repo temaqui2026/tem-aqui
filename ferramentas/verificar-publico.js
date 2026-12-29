@@ -26,6 +26,7 @@ if (!proibidas.length) { console.error('PAROU: a lista de palavras proibidas est
 const PADROES = [
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'e-mail', m => /@users\.noreply\.github\.com$/.test(m) || /@(example|exemplo)\./.test(m)],
   [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, 'CPF'],
+  [/\b\d{2}\.?\d{3}\.?\d{3}\/\d{4}-?\d{2}\b/g, 'CNPJ'],
   [/\bgh[pousr]_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, 'token do GitHub'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, 'chave privada'],
   [/[A-Za-z]:\\Users\\|\/home\/[a-z]|\/Users\/[A-Za-z]/g, 'caminho de pasta do computador'],
@@ -52,6 +53,34 @@ function conferirArquivo(rel, buf, onde) {
   const permitido = PERMITIDOS.some(re => re.test(rel));
   if (!permitido && (EXT_IMAGEM.test(rel) || ehBinario(buf))) problemas.push(onde + ': imagem ou arquivo binário fora da lista permitida (print, foto, PDF... não entram no repositório)');
   if (!ehBinario(buf) && buf.length < 5e6) conferirTexto(buf.toString('utf8'), onde);
+  if (/^cidades\/[^/]+\/lugares\.json$/.test(rel)) conferirLugares(buf.toString('utf8'), onde);
+}
+
+// Regras dos lugares cadastrados (so' dados comerciais, de fonte permitida):
+// - so' estes campos (nada de CNPJ, razao social, e-mail, dono, avaliacao, comentario...);
+// - fonte: exemplo, cadastro (feito pelo dono do projeto), osm, ou fonte publica oficial com link (site/rede social oficial do lugar, CNES);
+// - nada copiado do Google Maps nem de sites que copiam dele;
+// - nome sem cara de razao social (LTDA, EIRELI, ME, EPP, S/A); telefone/WhatsApp com 10 ou 11 numeros.
+// O que nao da' para conferir automaticamente (ex.: nome que e' o nome de uma pessoa, lugar que funciona em casa) fica na revisao antes de publicar.
+const CAMPOS_LUGAR = new Set(['id', 'nome', 'categoria', 'lat', 'lng', 'posicaoAproximada', 'endereco', 'horario', 'entrega', 'telefone', 'whatsapp', 'palavras', 'fonte', 'fonteUrl', 'conferido']);
+const FONTES = new Set(['exemplo', 'cadastro', 'osm', 'site-oficial', 'rede-social-oficial', 'cnes']);
+const FONTES_COM_LINK = new Set(['site-oficial', 'rede-social-oficial', 'cnes']);
+const SITES_PROIBIDOS = /(^|\.)(google\.[a-z.]+\/maps|maps\.google\.|goo\.gl\/maps|maps\.app\.goo\.gl|g\.page|exa\.ai)/i;
+function conferirLugares(txt, onde) {
+  let lista;
+  try { lista = JSON.parse(txt); } catch { problemas.push(onde + ': lugares.json inválido'); return; }
+  if (!Array.isArray(lista)) { problemas.push(onde + ': lugares.json tem de ser uma lista'); return; }
+  const ids = new Set();
+  lista.forEach((l, i) => {
+    const qual = onde + ' (lugar ' + (i + 1) + ')';
+    for (const k of Object.keys(l)) if (!CAMPOS_LUGAR.has(k)) problemas.push(qual + ': campo não permitido "' + k + '" (só dados comerciais)');
+    if (!l.id || ids.has(l.id)) problemas.push(qual + ': id vazio ou repetido'); ids.add(l.id);
+    if (!FONTES.has(l.fonte)) problemas.push(qual + ': fonte não permitida');
+    if (FONTES_COM_LINK.has(l.fonte) && !/^https:\/\//.test(l.fonteUrl || '')) problemas.push(qual + ': fonte pública sem o link de onde veio');
+    if (l.fonteUrl && SITES_PROIBIDOS.test(String(l.fonteUrl).replace(/^https?:\/\//, ''))) problemas.push(qual + ': fonte é o Google Maps ou cópia dele (proibido pelas regras do Google)');
+    if (/\b(ltda|eireli|epp|s\/a|s\.a\.|me)\.?\s*$/i.test(l.nome || '')) problemas.push(qual + ': nome parece razão social (use o nome do estabelecimento)');
+    for (const c of ['telefone', 'whatsapp']) if (l[c] != null && !/^\d{10,11}$/.test(String(l[c]))) problemas.push(qual + ': ' + c + ' tem de ter 10 ou 11 números');
+  });
 }
 const conferirAutor = (nome, email, onde) => {
   if (!/@users\.noreply\.github\.com$/.test(email)) problemas.push(onde + ': e-mail do autor não é o "noreply" do GitHub');

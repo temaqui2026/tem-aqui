@@ -140,3 +140,4 @@ body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:
 .resumo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ordenar { font-size: 13px; color: #5b6475; white-space: nowrap; }
 .ordenar select { font-size: 13px; padding: 3px 6px; border: 1px solid #cfd6e2; border-radius: 8px; background: #fff; color: #1d2433; margin-left: 4px; }
+.exemplo a { color: inherit; }

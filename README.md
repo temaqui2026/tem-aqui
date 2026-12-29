@@ -113,7 +113,7 @@ tem-aqui/
   cidades/
     arandu-sp/
       cidade.json             nome, centro do mapa (do OpenStreetMap), zoom, código IBGE
-      lugares.json            lugares (hoje: 22 fictícios de exemplo, 1 por categoria)
+      lugares.json            lugares reais (começando por 3, de fontes oficiais, a confirmar)
   ferramentas/
     servidor-local.js         servidor só para testar no computador
     testar-horario.js         testes do leitor de horário
@@ -121,6 +121,7 @@ tem-aqui/
     verificar-publico.js      procura informação pessoal/sensível (pasta, commit, mensagem, envio)
     instalar-travas.js        instala as travas de privacidade no Git (pre-commit, commit-msg, pre-push)
     testar-travas.js          testa as travas num repositório temporário
+    dados-de-teste/lugares-ficticios.json   22 lugares fictícios (1 por categoria) usados só nos testes
     carimbar-versao.js        põe a versão de cada .js/.css no index.html e gera versao.json (versão do site)
     testar-atualizacao.js     testa a atualização automática com o cache de 10 min do GitHub Pages simulado
     edge.js                   abre o Edge invisível para os testes
@@ -133,7 +134,7 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
-- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 42 verificações no computador e 42 no celular: lugares no mapa e na lista, busca sem acento, painéis Categorias e Filtrar, várias categorias, linha "Filtrando por" com ✕ e Limpar tudo, ordem da lista (abertos primeiro, A–Z, mais perto, lembrada), aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque, atalhos e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado.
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 42 verificações no computador e 42 no celular: lugares no mapa e na lista, busca sem acento, painéis Categorias e Filtrar, várias categorias, linha "Filtrando por" com ✕ e Limpar tudo, ordem da lista (abertos primeiro, A–Z, mais perto, lembrada), aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque, atalhos e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com os 22 lugares fictícios e uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado (com os lugares reais: confere quantidade, painéis, a marcação "a confirmar" e erros no console).
 - Depois de mudar qualquer `.js`/`.css`/`index.html`: `node ferramentas/carimbar-versao.js`. O GitHub Pages manda o navegador guardar os arquivos por 10 minutos (`Cache-Control: max-age=600`, medido). Com a versão no endereço de cada arquivo, o navegador nunca junta arquivo novo com antigo; e a página compara a sua versão com `versao.json` ao abrir e, se estiver velha, se atualiza sozinha (busca o `index.html` direto no servidor e recarrega, no máximo 1 vez por versão).
 - Teste da atualização: `node ferramentas/testar-atualizacao.js` (servidor local com o mesmo cache de 10 min; 4 casos: sem a melhoria o erro de arquivo renomeado aparece; com ela a página se atualiza sozinha; texto novo aparece já na 1ª abertura; arquivo que sumiu de verdade mostra o erro sem ficar recarregando).
 - Antes de publicar: `node ferramentas/verificar-publico.js` (também confere se as versões do index.html estão em dia) (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
@@ -219,6 +220,13 @@ O repositório é público: **tudo** que for commitado (inclusive o histórico) 
 - **Nenhum dado pessoal do dono do projeto**: nome, e-mail, telefone, endereço de casa, empresa onde trabalha, nomes de familiares, caminhos de pastas do computador. O repositório fica numa conta própria do projeto e os commits saem com o e-mail "noreply" dessa conta.
 - **Nenhuma informação de trabalho ou de empresa** (projetos, clientes, ferramentas internas).
 - **Nenhum segredo**: o token do cadastro fica só no celular; nada de senha ou chave em arquivo.
+- **Lugares cadastrados** (conferido pela trava em cada `cidades/*/lugares.json`):
+  - só os campos `id, nome, categoria, lat, lng, posicaoAproximada, endereco, horario, entrega, telefone, whatsapp, palavras, fonte, fonteUrl, conferido` (nada de CNPJ, razão social, e-mail, dono, avaliação ou comentário);
+  - `fonte`: `cadastro` (conferido pessoalmente), `osm`, ou fonte pública oficial **com o link** (`site-oficial`, `rede-social-oficial` do próprio lugar, `cnes`); `exemplo` só nos dados de teste;
+  - **nada copiado do Google Maps** nem de sites que copiam dele (as regras do Google proíbem);
+  - nome sem cara de razão social (LTDA, EIRELI, ME, EPP, S/A); telefone e WhatsApp comerciais com 10 ou 11 números; CNPJ escrito em qualquer arquivo também é bloqueado.
+  - O que a trava não consegue saber (nome que é o nome de uma pessoa, lugar que funciona em casa) fica na **revisão antes de publicar**: esses lugares não entram.
+  - Lugar que veio da internet aparece como "Dados da internet (fonte), a confirmar" e com "Posição no mapa aproximada" até ser conferido.
 - **Dados de terceiros**: só dados comerciais de estabelecimentos abertos ao público. Nada de cadastros oficiais com dados de pessoas (CNPJ/MEI com nome, endereço de casa ou e-mail), nem contagens tiradas deles.
 - **Localização do usuário**: o GPS é usado só no navegador para mostrar "perto de mim"; nunca é enviado ou gravado.
 - **Travas automáticas no Git** (não dependem de ninguém lembrar): `node ferramentas/instalar-travas.js` (uma vez por computador) instala três travas em `.git/hooks`, pasta do Git que **nunca vai para o GitHub**:
@@ -228,7 +236,7 @@ O repositório é público: **tudo** que for commitado (inclusive o histórico) 
   Qualquer achado cancela o commit/envio. O que é procurado: **imagens e outros arquivos binários** (prints, fotos, PDF…) fora da lista permitida (só as imagens do Leaflet e o `icone.svg` do site), palavras da lista proibida, e-mail que não seja o "noreply", CPF, token/chave, caminho de pasta do computador, autor diferente do noreply, `NOTAS.md` e versão desatualizada do index.html.
 - **A lista proibida não vai para o repositório**: fica em `<pasta do usuário>/.tem-aqui/proibidas.txt`; as mensagens de erro dizem só **onde** está o problema, nunca **qual** palavra (para a lista não vazar em print).
 - O Git deixa pular as travas com `--no-verify`: não usar. Mesmo assim, se um commit passar sem a trava do commit, a trava do envio segura (testado).
-- Teste das travas: `node ferramentas/testar-travas.js` (cópia temporária com um "GitHub" falso local; 13 casos: palavra proibida, e-mail pessoal, mensagem, autor, NOTAS.md, print/imagem, imagem com nome do Leaflet em outra pasta, PDF, imagem e texto que pularam a trava do commit, e os casos limpos passando).
+- Teste das travas: `node ferramentas/testar-travas.js` (cópia temporária com um "GitHub" falso local; 20 casos: palavra proibida, e-mail pessoal, mensagem, autor, NOTAS.md, print/imagem, imagem com nome do Leaflet em outra pasta, PDF, regras dos lugares (campo CNPJ, campo não permitido, Google Maps, fonte sem link, razão social, telefone estranho), CNPJ em qualquer arquivo, imagem e texto que pularam a trava do commit, e os casos limpos passando).
 
 ## Tecnologias e fontes
 

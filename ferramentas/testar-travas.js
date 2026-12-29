@@ -84,6 +84,29 @@ try {
   checa('envio com imagem que pulou a trava do commit: bloqueado', !ok(r), saida(r));
   git('reset', '-q', '--hard', 'HEAD~1');
 
+  // regras dos lugares (lugares.json): so' dados comerciais, de fonte permitida
+  const arqLugares = path.join(copia, 'cidades', 'arandu-sp', 'lugares.json');
+  const lugaresOk = fs.readFileSync(arqLugares, 'utf8');
+  const base = { id: 'teste-regra', nome: 'Loja Teste', categoria: 'farmacia', lat: -22.5, lng: -47.5, endereco: 'Rua Teste, 1', horario: null, entrega: null, telefone: '1400000000', whatsapp: null, palavras: [], fonte: 'site-oficial', fonteUrl: 'https://exemplo.com.br/', conferido: null };
+  const casoLugar = (nome, extra) => {
+    fs.writeFileSync(arqLugares, JSON.stringify(JSON.parse(lugaresOk).concat([{ ...base, ...extra }]), null, 1));
+    git('add', arqLugares);
+    const rr = git('commit', '-q', '-m', 'teste lugar');
+    checa(nome, !ok(rr), saida(rr));
+    fs.writeFileSync(arqLugares, lugaresOk); git('add', arqLugares);
+  };
+  casoLugar('lugar com campo CNPJ: bloqueado', { cnpj: '12345678000199' });
+  casoLugar('lugar com campo que não é permitido (ex.: contato): bloqueado', { contato: 'loja' });
+  casoLugar('lugar copiado do Google Maps: bloqueado', { fonteUrl: 'https://www.google.com/maps/place/qualquer' });
+  casoLugar('lugar de fonte pública sem o link: bloqueado', { fonteUrl: undefined });
+  casoLugar('lugar com nome de razão social (LTDA): bloqueado', { nome: 'Comercio Teste LTDA' });
+  casoLugar('lugar com telefone estranho: bloqueado', { telefone: '123' });
+  fs.writeFileSync(path.join(copia, 'empresa.txt'), 'cnpj ' + ['12.345.678', '0001-99'].join(String.fromCharCode(47)) + '\n'   /* montado em partes: a trava bloquearia este arquivo */);
+  git('add', 'empresa.txt');
+  r = git('commit', '-q', '-m', 'teste cnpj');
+  checa('CNPJ escrito em qualquer arquivo: bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'empresa.txt'); fs.rmSync(path.join(copia, 'empresa.txt'));
+
   // se alguem pular a trava do commit (--no-verify), a trava do envio ainda segura
   fs.writeFileSync(path.join(copia, 'escondido.txt'), 'oi ' + proibida + '\n');
   git('add', 'escondido.txt'); git('commit', '-q', '--no-verify', '-m', 'pulou a trava');
