@@ -21,6 +21,7 @@ function htmlResumo(lugar, estado, noMapa) {
   const botoes = [
     tel && '<a class="botao" href="tel:' + tel + '">📞 Ligar</a>',
     zap && '<a class="botao zap" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener">💬 WhatsApp</a>',
+    /^https:\/\/(www\.)?instagram\.com\//.test(lugar.fonteUrl || '') && '<a class="botao" href="' + esc(lugar.fonteUrl) + '" target="_blank" rel="noopener">📷 Instagram</a>',
     '<a class="botao" href="' + linkComoChegar(lugar) + '" target="_blank" rel="noopener">🧭 Como chegar</a>',
     // so' um link de busca (Maps URLs oficial do Google): nada do Google e' copiado nem guardado aqui; horario, fotos e avaliacoes ficam la'
     '<a class="botao" href="' + linkGoogleMaps(lugar) + '" target="_blank" rel="noopener">🔎 Ver no Google Maps</a>'
