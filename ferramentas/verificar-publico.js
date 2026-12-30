@@ -64,13 +64,13 @@ function conferirArquivo(rel, buf, onde) {
 
 // Regras dos lugares cadastrados (so' dados comerciais, de fonte permitida):
 // - so' estes campos (nada de CNPJ, razao social, e-mail, dono, avaliacao, comentario...);
-// - fonte: exemplo, cadastro (feito pelo dono do projeto), osm, ou fonte publica oficial com link (site/rede social oficial do lugar, CNES);
+// - fonte: exemplo, cadastro (feito pelo dono do projeto), osm, ou fonte publica oficial com link (site/rede social oficial do lugar, CNES, CNEFE do IBGE);
 // - nada copiado do Google Maps nem de sites que copiam dele;
 // - nome sem cara de razao social (LTDA, EIRELI, ME, EPP, S/A); telefone/WhatsApp com 10 ou 11 numeros.
 // O que nao da' para conferir automaticamente (ex.: nome que e' o nome de uma pessoa, lugar que funciona em casa) fica na revisao antes de publicar.
 const CAMPOS_LUGAR = new Set(['id', 'nome', 'categoria', 'lat', 'lng', 'posicaoAproximada', 'endereco', 'horario', 'entrega', 'telefone', 'whatsapp', 'palavras', 'fonte', 'fonteUrl', 'conferido']);
-const FONTES = new Set(['exemplo', 'cadastro', 'osm', 'site-oficial', 'rede-social-oficial', 'cnes']);
-const FONTES_COM_LINK = new Set(['site-oficial', 'rede-social-oficial', 'cnes']);
+const FONTES = new Set(['exemplo', 'cadastro', 'osm', 'site-oficial', 'rede-social-oficial', 'cnes', 'ibge-cnefe']);
+const FONTES_COM_LINK = new Set(['site-oficial', 'rede-social-oficial', 'cnes', 'ibge-cnefe']);
 const SITES_PROIBIDOS = /(^|\.)(google\.[a-z.]+\/maps|maps\.google\.|goo\.gl\/maps|maps\.app\.goo\.gl|g\.page|exa\.ai)/i;
 function conferirLugares(txt, onde) {
   let lista;

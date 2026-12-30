@@ -1,6 +1,6 @@
 // Lista de resultados e o resumo de cada lugar (usado na lista e, mais curto, no balao do mapa)
 // de onde vieram os dados de um lugar que nao foi conferido pessoalmente
-const FONTE_TEXTO = { 'site-oficial': 'site oficial do lugar', 'rede-social-oficial': 'página oficial do lugar na rede social', cnes: 'cadastro oficial de saúde CNES', osm: 'OpenStreetMap' };
+const FONTE_TEXTO = { 'site-oficial': 'site oficial do lugar', 'rede-social-oficial': 'página oficial do lugar na rede social', cnes: 'cadastro oficial de saúde CNES', 'ibge-cnefe': 'cadastro de endereços do Censo 2022 do IBGE', osm: 'OpenStreetMap' };
 
 // https://developers.google.com/maps/documentation/urls/get-started (busca recomendada: nome + endereco)
 function textoBusca(lugar) {
@@ -36,7 +36,7 @@ function htmlResumo(lugar, estado, noMapa) {
     '<div class="botoes">' + botoes + '</div>' +
     (lugar.posicaoAproximada ? '<div class="linha sutil">📍 Posição no mapa aproximada</div>' : '') +
     (noMapa ? '' : lugar.fonte === 'exemplo' ? '<div class="linha exemplo">Lugar fictício de exemplo</div>'
-      : FONTE_TEXTO[lugar.fonte] ? '<div class="linha exemplo">Dados da internet (' + FONTE_TEXTO[lugar.fonte] + (lugar.fonteUrl ? ', <a href="' + esc(lugar.fonteUrl) + '" target="_blank" rel="noopener">ver fonte</a>' : '') + '), a confirmar</div>' : '') +
+      : FONTE_TEXTO[lugar.fonte] ? '<div class="linha exemplo">Dados de fonte pública (' + FONTE_TEXTO[lugar.fonte] + (lugar.fonteUrl ? ', <a href="' + esc(lugar.fonteUrl) + '" target="_blank" rel="noopener">ver fonte</a>' : '') + '), a confirmar</div>' : '') +
     '</div>';
 }
 
