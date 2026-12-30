@@ -59,7 +59,7 @@ async function main() {
     await cdp('Browser.grantPermissions', { permissions: ['geolocation'], origin: new URL(base).origin });
 
     const checa = (nome, ok, detalhe) => { resultados.push({ nome, ok, detalhe }); console.log((ok ? 'ok   ' : 'FALHA') + ' | ' + nome + (detalhe !== undefined ? ' | ' + detalhe : '')); };
-    const conta = () => js('({ lista: document.querySelectorAll(".item").length, pinos: document.querySelectorAll(".leaflet-marker-icon").length, resumo: document.getElementById("contagem").textContent })');
+    const conta = () => js('({ lista: document.querySelectorAll(".item").length, pinos: camadaLugares.getLayers().length, resumo: document.getElementById("contagem").textContent })');
     const digita = t => js(`(() => { const c = document.getElementById('campoBusca'); c.value = ${JSON.stringify(t)}; c.dispatchEvent(new Event('input')); return true; })()`);
     const clica = sel => js(`(() => { document.querySelector(${JSON.stringify(sel)}).click(); return true; })()`);
     const print = async nome => { if (!PRINTS) return; fs.mkdirSync(PRINTS, { recursive: true }); await espera(1500); const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(PRINTS, nome + '.png'), Buffer.from(r.result.data, 'base64')); };
@@ -86,11 +86,13 @@ async function main() {
         await clica('#painelFiltrar .botao-ver');
         checa(aparelho + ': cada lugar tem "Ver no Google Maps" (só um link de busca) e "Como chegar"', await js('[...document.querySelectorAll(".item")].every(e => [...e.querySelectorAll("a")].some(a => a.textContent.includes("Ver no Google Maps") && a.href.startsWith("https://www.google.com/maps/search/?api=1&query=") && a.href.includes("Arandu")) && [...e.querySelectorAll("a")].some(a => a.textContent.includes("Como chegar") && a.href.startsWith("https://www.google.com/maps/dir/?api=1&destination=")))'));
         checa(aparelho + ': lugares reais mostram a fonte e "a confirmar" (ou a data em que foram conferidos)', (await js('[...document.querySelectorAll(".item")].every(e => /Lugar fictício|a confirmar|Conferido em [0-9]{2}.[0-9]{2}.[0-9]{4}/.test(e.textContent))')));
+        checa(aparelho + ': lugares com nome aparecem antes dos genéricos (dentro de abertos e de fechados)', await js('(() => { const r = resultados(); return [true, false].every(ab => { const g = r.filter(i => (i.estado.aberto === true) === ab).map(i => i.lugar.generico === true); return g.indexOf(true) === -1 || g.lastIndexOf(false) < g.indexOf(true); }); })()'));
         await print(aparelho + '-site');
         checa(aparelho + ': sem erro no console', erros.length === 0, erros.join(' | ') || 'nenhum');
         continue;
       }
       await print(aparelho + '-1-inicio');
+      if (!URL_SITE) checa(aparelho + ': pinos próximos agrupados num círculo com o número', await js('(() => { const g = [...document.querySelectorAll(".marker-cluster")]; const soma = g.reduce((s, e) => s + Number(e.textContent), 0); return g.length > 0 && soma + document.querySelectorAll(".leaflet-marker-icon.pino").length === camadaLugares.getLayers().length; })()'), await js('document.querySelectorAll(".marker-cluster").length + " grupos"'));
       for (const [busca, esperado] of [['remedio', 'exemplo-farmacia'], ['PÃO', 'exemplo-padaria'], ['carne', 'exemplo-acougue'], ['verdura', 'exemplo-hortifruti'], ['gasolina', 'exemplo-posto']]) {
         await digita(busca);
         const ids = await js('[...document.querySelectorAll(".item")].map(e => e.dataset.id)');

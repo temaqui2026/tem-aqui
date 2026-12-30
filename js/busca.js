@@ -21,7 +21,8 @@ function resultados() {
     .map(l => ({ lugar: l, estado: Horario.estado(l.horario, quando), dist: FILTRO.eu ? distancia(FILTRO.eu.lat, FILTRO.eu.lng, l.lat, l.lng) : null }))
     .filter(i => !FILTRO.aberto || i.estado.aberto === true);
   // ordem: perto de mim = por distancia; 'nome' = A-Z; 'abertos' = abertos primeiro e depois A-Z
-  const porNome = (a, b) => a.lugar.nome.localeCompare(b.lugar.nome, 'pt-BR');
+  // lugares com nome de verdade antes dos genericos ("Bar", "Oficina mecanica"... vindos do IBGE, ainda sem nome)
+  const porNome = (a, b) => (a.lugar.generico === true) - (b.lugar.generico === true) || a.lugar.nome.localeCompare(b.lugar.nome, 'pt-BR');
   itens.sort(FILTRO.perto && FILTRO.eu ? (a, b) => a.dist - b.dist
     : FILTRO.ordem === 'nome' ? porNome
     : (a, b) => (b.estado.aberto === true) - (a.estado.aberto === true) || porNome(a, b));

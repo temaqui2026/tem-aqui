@@ -43,7 +43,7 @@ const slug = s => normal(s).toLowerCase().replace(/ /g, '-');
   const mesmoPonto = e => lugares.some(l => Math.abs(l.lat - e.lat) < 1e-6 && Math.abs(l.lng - e.lng) < 1e-6);
   const novos = [], fora = { semCategoria: 0, jaCadastrado: 0, naoComercio: 0 };
   for (const e of (await enderecosDaCidade(cidade)).filter(x => x.estab && x.descricao)) {
-    if (FORA.test(e.descricao)) { fora.naoComercio++; continue; }
+    if (FORA.test(e.descricao) || /^(Fazenda|Sitio|Estancia|Chacara|Rancho)\b/i.test(e.logradouro)) { fora.naoComercio++; continue; }   // zona rural: oficina/deposito de fazenda nao e' comercio aberto
     const cat = (SUGESTAO.find(([, re]) => re.test(e.descricao)) || [])[0];
     if (!cat || cat.startsWith('(')) { fora.semCategoria++; continue; }
     if (mesmoPonto(e)) { fora.jaCadastrado++; continue; }
@@ -52,7 +52,7 @@ const slug = s => normal(s).toLowerCase().replace(/ /g, '-');
     let id = base;
     for (let n = 2; ids.has(id); n++) id = base + '-' + n;   // mesmo tipo no mesmo endereco
     ids.add(id);
-    novos.push({ id, nome: tipo, categoria: cat, lat: e.lat, lng: e.lng, endereco: e.logradouro + ', ' + (e.numero || 'S/N') + (e.localidade ? ' - ' + e.localidade : ''), horario: null, entrega: null, telefone: null, whatsapp: null, palavras: [], fonte: 'ibge-cnefe', fonteUrl: FONTE_URL, conferido: null });
+    novos.push({ id, nome: tipo, generico: true, categoria: cat, lat: e.lat, lng: e.lng, endereco: e.logradouro + ', ' + (e.numero || 'S/N') + (e.localidade ? ' - ' + e.localidade : ''), horario: null, entrega: null, telefone: null, whatsapp: null, palavras: [], fonte: 'ibge-cnefe', fonteUrl: FONTE_URL, conferido: null });
   }
   const porCat = {};
   for (const n of novos) porCat[n.categoria] = (porCat[n.categoria] || 0) + 1;

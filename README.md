@@ -78,6 +78,7 @@ Descartado. As regras do Google Maps Platform proíbem guardar nomes e endereço
 - **☰ Categorias** (painel; no celular sobe de baixo): grade com todas as categorias e a quantidade de lugares; dá para escolher **várias ao mesmo tempo**; **↔ Organizar** para arrastar e mudar a ordem (mouse ou dedo; guardada só no aparelho; "Voltar à ordem padrão" desfaz). Embaixo: **Limpar categorias** e **Ver N lugares**.
 - **⚙ Filtrar** (painel): **🟢 Aberto agora** (só os lugares abertos neste horário), **🛵 Faz entrega** (só os que entregam em casa), **📍 Perto de mim** (do mais perto para o mais longe, com a distância; usa a localização só no aparelho), cada um com a explicação na tela. Embaixo: **Limpar filtros** e **Ver N lugares**.
 - **Filtrando por:** linha que só aparece quando há filtro ligado, com cada filtro e um ✕ para tirar, e **Limpar tudo**.
+- **Lugares sem nome ainda** (`generico: true`, vindos do IBGE com nome só do tipo, como "Bar") aparecem **depois** dos que têm nome, em qualquer ordem da lista.
 - **Ordem da lista** (em cima da lista: "22 lugares · Ordenar: …"): **Abertos primeiro, depois A–Z** (padrão: abertos agora no topo, fechados no fim, cada grupo em ordem alfabética), **Nome (A–Z)** ou **Mais perto de mim** (o mesmo que ligar o Perto de mim). A escolha fica guardada só no aparelho; a lista é recalculada a cada minuto (um lugar sobe ou desce quando abre ou fecha).
 - **Cidade nova**: `node ferramentas/nova-cidade.js "Avaré" SP` (acrescente `--padrao` para ela abrir na primeira visita). Busca o código da cidade na [consulta pública de municípios do IBGE](https://servicodados.ibge.gov.br/api/docs/localidades) e o centro no OpenStreetMap, cria `cidades/avare-sp/` (nome + UF, sem acento; a UF evita confundir cidades de mesmo nome em estados diferentes) com `cidade.json` e `lugares.json` vazio, e inclui na lista `cidades.json`. Depois é só cadastrar os lugares e rodar `posicao-por-endereco.js avare-sp --gravar`.
 - **Importar os comércios do IBGE (rápido)**: `node ferramentas/importar-ibge.js [cidade] --gravar` acrescenta os estabelecimentos comerciais do CNEFE com a **posição exata** e um **nome genérico só com o tipo** ("Farmácia", "Barbearia", "Bar"…; o endereço aparece embaixo). A descrição do recenseador **nunca** vai para o site (às vezes tem nome de pessoa): ela só serve para achar a categoria; descrições sem tipo de comércio reconhecido ficam de fora. Sem horário, telefone ou entrega; marcados "a confirmar", com o "Ver no Google Maps". Rodar de novo não duplica. Os nomes de verdade entram aos poucos (é só dizer "a farmácia da rua X é a Y").
@@ -113,6 +114,7 @@ tem-aqui/
   js/categorias.js            painel Categorias (grade, várias ao mesmo tempo) e a ordem arrastável (modo Organizar)
   js/inicio.js                liga tudo (botões, busca, GPS)
   vendor/leaflet/             Leaflet 1.9.4 (igual ao oficial) + LICENSE
+  vendor/leaflet.markercluster/  Leaflet.markercluster 1.5.3 (agrupar pinos) + LICENSE
   cidades.json                cidades cadastradas e a padrão
   versao.json                 versão do site (gerada por carimbar-versao.js)
   categorias.json             categorias: nome, ícone, cor, palavras de busca, OpenStreetMap e CNAE
@@ -265,7 +267,7 @@ Links conferidos em 28/12/2026.
 |---|---|---|
 | **HTML, CSS e JavaScript** (sem framework) | Página inteira | MDN: https://developer.mozilla.org/ |
 | **Leaflet** 1.9.4 (licença BSD 2-Clause) | Mapa, ícones, zoom | https://leafletjs.com/ · licença: https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE |
-| **Leaflet.markercluster** (licença MIT), se precisar | Agrupar ícones em cidade grande (a capital tem dezenas de milhares de lugares) | https://github.com/Leaflet/Leaflet.markercluster |
+| **Leaflet.markercluster** 1.5.3 (licença MIT) | Agrupar pinos próximos num círculo com o número (abre ao dar zoom; a partir do zoom 18 mostra todos). Copiado do pacote oficial (integridade conferida) para `vendor/leaflet.markercluster/` | https://github.com/Leaflet/Leaflet.markercluster · licença: https://github.com/Leaflet/Leaflet.markercluster/blob/v1.5.3/MIT-LICENCE.txt |
 | **OpenStreetMap** (tiles) | Imagens do mapa de fundo | https://www.openstreetmap.org/copyright · https://operations.osmfoundation.org/policies/tiles/ |
 | **Geolocalização do navegador** | "Onde estou" / "perto de mim" (só em HTTPS) | https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API |
 | **Web App Manifest + Service Worker** | Instalar como app e funcionar sem internet | https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps · https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API |

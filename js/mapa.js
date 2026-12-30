@@ -8,7 +8,8 @@ function iniciarMapa(cidade) {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapa);
-  camadaLugares = L.layerGroup().addTo(mapa);
+  // pinos proximos viram um circulo com o numero (Leaflet.markercluster); de perto (zoom 18) aparecem todos
+  camadaLugares = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 45, disableClusteringAtZoom: 18, showCoverageOnHover: false, spiderfyOnMaxZoom: false }) : L.layerGroup()).addTo(mapa);
 }
 
 function irParaCidade(cidade) {
@@ -28,20 +29,22 @@ function iconeCategoria(cat, aberto) {
 function desenharMarcadores(itens) {
   camadaLugares.clearLayers();
   for (const k in marcadores) delete marcadores[k];
+  const novos = [];
   for (const { lugar, estado } of itens) {
     const cat = DADOS.porCategoria[lugar.categoria] || {};
     const m = L.marker([lugar.lat, lugar.lng], { icon: iconeCategoria(cat, estado.aberto), title: lugar.nome, alt: lugar.nome })
       .bindPopup(() => htmlResumo(lugar, estado, true), { maxWidth: 260, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, 10] });
     m.on('click', () => destacarNaLista(lugar.id));
-    m.addTo(camadaLugares);
+    novos.push(m);
     marcadores[lugar.id] = m;
   }
+  if (camadaLugares.addLayers) camadaLugares.addLayers(novos); else novos.forEach(m => m.addTo(camadaLugares));
 }
 
 function focarLugar(id) {
   const m = marcadores[id];
   if (!m) return;
-  mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 17), { animate: false });   // sem animacao: o balao calcula o espaco ja na posicao final
+  mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 18), { animate: false });   // zoom 18: sai do agrupamento; sem animacao, o balao calcula o espaco ja na posicao final
   m.openPopup();
 }
 
