@@ -95,6 +95,14 @@ try {
   checa('envio com imagem que pulou a trava do commit: bloqueado', !ok(r), saida(r));
   git('reset', '-q', '--hard', 'HEAD~1');
 
+  // pasta pessoal privado/ (senhas, codigos): bloqueada mesmo se forcada
+  fs.mkdirSync(path.join(copia, 'privado'), { recursive: true });
+  fs.writeFileSync(path.join(copia, 'privado', 'senha.txt'), 'texto qualquer\n');
+  git('add', '-f', 'privado/senha.txt');
+  r = git('commit', '-q', '-m', 'teste privado');
+  checa('arquivo da pasta privado/ (forçado com git add -f): bloqueado', !ok(r), saida(r));
+  git('rm', '-q', '--cached', 'privado/senha.txt'); fs.rmSync(path.join(copia, 'privado'), { recursive: true });
+
   // regras dos lugares (lugares.json): so' dados comerciais, de fonte permitida
   const arqLugares = path.join(copia, 'cidades', 'arandu-sp', 'lugares.json');
   const lugaresOk = fs.readFileSync(arqLugares, 'utf8');

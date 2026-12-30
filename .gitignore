@@ -5,3 +5,7 @@ NOTAS.md
 *.tmp
 *.log
 node_modules/
+
+# Pasta pessoal (senhas, códigos de recuperação da conta do projeto...): nunca vai para o repositório.
+# A trava de privacidade também bloqueia qualquer arquivo daqui, mesmo se alguém forçar (git add -f).
+privado/

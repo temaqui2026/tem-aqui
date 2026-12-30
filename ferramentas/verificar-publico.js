@@ -56,6 +56,8 @@ const ehBinario = buf => buf.includes(0);
 const PERMITIDOS = [/^vendor\/leaflet\/images\/[a-z0-9-]+\.png$/, /^icone\.svg$/];
 const EXT_IMAGEM = /\.(png|jpe?g|gif|webp|bmp|heic|heif|tiff?|ico|svg|avif)$/i;
 function conferirArquivo(rel, buf, onde) {
+  // pasta pessoal (senhas, codigos de recuperacao): nada dela pode ir, nem forcado; o conteudo nem e' lido
+  if (/^privado\//i.test(rel)) { problemas.push(onde + ': arquivo da pasta privado/ (pessoal) não pode ir para o repositório'); return; }
   const permitido = PERMITIDOS.some(re => re.test(rel));
   if (!permitido && (EXT_IMAGEM.test(rel) || ehBinario(buf))) problemas.push(onde + ': imagem ou arquivo binário fora da lista permitida (print, foto, PDF... não entram no repositório)');
   if (!ehBinario(buf) && buf.length < 5e6) conferirTexto(buf.toString('utf8'), onde);
@@ -126,6 +128,7 @@ if (modo === '--mensagem') {
   const arquivos = [...new Set((doIndice ? git('ls-files', '--cached') : git('ls-files', '--cached', '--others', '--exclude-standard')).split('\n').filter(Boolean))];
   for (const rel of arquivos) {
     let buf;
+    if (/^privado\//i.test(rel)) { conferirArquivo(rel, Buffer.alloc(0), rel); continue; }   // nem le o conteudo
     try { buf = doIndice ? gitBuf('show', ':' + rel) : fs.readFileSync(path.join(RAIZ, rel)); } catch { continue; }   // apagado
     conferirArquivo(rel, buf, rel);
   }
