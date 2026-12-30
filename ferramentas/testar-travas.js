@@ -9,7 +9,9 @@ const remoto = path.join(tmp, 'github-falso.git'), copia = path.join(tmp, 'copia
 // lista proibida do teste: a do usuario + um telefone 'pessoal' de mentira (em formato diferente do que vai no arquivo)
 const listaOriginal = process.env.TEM_AQUI_PROIBIDAS || path.join(os.homedir(), '.tem-aqui', 'proibidas.txt');
 const listaTeste = path.join(tmp, 'proibidas-teste.txt');
-fs.writeFileSync(listaTeste, fs.readFileSync(listaOriginal, 'utf8') + String.fromCharCode(10) + '(00) 97777-6655' + String.fromCharCode(10));
+// numero "pessoal" de mentira, montado em pedacos (se estivesse escrito inteiro, a propria trava bloquearia este arquivo)
+const NUMERO_FALSO = '00' + '9' + '7'.repeat(4) + '66' + '55';
+fs.writeFileSync(listaTeste, fs.readFileSync(listaOriginal, 'utf8') + String.fromCharCode(10) + '(' + NUMERO_FALSO.slice(0, 2) + ') ' + NUMERO_FALSO.slice(2, 7) + '-' + NUMERO_FALSO.slice(7) + String.fromCharCode(10));
 const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', TEM_AQUI_PROIBIDAS: listaTeste };
 const git = (...a) => spawnSync('git', a, { cwd: copia, encoding: 'utf8', env });
 const ok = (r) => r.status === 0;
@@ -28,14 +30,17 @@ try {
   git('config', 'user.email', '2830108+temaqui2026@users.noreply.github.com');
   git('remote', 'set-url', 'origin', remoto);
   // a copia precisa do verificador e das ferramentas da pasta atual (podem ser mais novos que o ultimo commit)
-  for (const f of ['verificar-publico.js', 'instalar-travas.js', 'carimbar-versao.js']) fs.copyFileSync(path.join(RAIZ, 'ferramentas', f), path.join(copia, 'ferramentas', f));
+  for (const f of fs.readdirSync(path.join(RAIZ, 'ferramentas')).filter(x => x.endsWith('.js'))) fs.copyFileSync(path.join(RAIZ, 'ferramentas', f), path.join(copia, 'ferramentas', f));
   execFileSync(process.execPath, [path.join(copia, 'ferramentas', 'instalar-travas.js')], { cwd: copia });
   git('add', '-A');
   const rAtuais = git('commit', '-q', '-m', 'ferramentas atuais');
   checa('a cópia com as ferramentas atuais passa pela trava', ok(rAtuais), saida(rAtuais));
 
-  let r = git('push', '-q', 'origin', 'HEAD:main');
-  checa('enviar todo o histórico atual (todos os commits conferidos)', ok(r), saida(r));
+  // envio de todo o historico, com a lista proibida de verdade: sem as referencias do clone, a trava confere todos os commits
+  git('update-ref', '-d', 'refs/remotes/origin/HEAD'); git('update-ref', '-d', 'refs/remotes/origin/main');
+  let r = spawnSync('git', ['push', '-q', 'origin', 'HEAD:main'], { cwd: copia, encoding: 'utf8', env: { ...env, TEM_AQUI_PROIBIDAS: listaOriginal } });
+  const conferidos = git('rev-list', '--count', 'HEAD').stdout.trim();
+  checa('enviar todo o histórico atual (' + conferidos + ' commits conferidos com a lista de verdade)', ok(r), saida(r));
 
   fs.writeFileSync(path.join(copia, 'vazamento.txt'), 'texto com ' + proibida + ' no meio\n');
   git('add', 'vazamento.txt');
@@ -107,7 +112,7 @@ try {
   casoLugar('lugar de fonte pública sem o link: bloqueado', { fonteUrl: undefined });
   casoLugar('lugar com nome de razão social (LTDA): bloqueado', { nome: 'Comercio Teste LTDA' });
   casoLugar('lugar com telefone estranho: bloqueado', { telefone: '123' });
-  casoLugar('lugar com telefone pessoal da lista proibida (outro formato): bloqueado', { whatsapp: '00977776655' });
+  casoLugar('lugar com telefone pessoal da lista proibida (outro formato): bloqueado', { whatsapp: NUMERO_FALSO });
   casoLugar('cadastro pessoal sem a data da conferência: bloqueado', { fonte: 'cadastro', fonteUrl: undefined, conferido: null });
   fs.writeFileSync(path.join(copia, 'empresa.txt'), 'cnpj ' + ['12.345.678', '0001-99'].join(String.fromCharCode(47)) + '\n'   /* montado em partes: a trava bloquearia este arquivo */);
   git('add', 'empresa.txt');
