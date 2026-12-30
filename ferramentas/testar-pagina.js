@@ -150,7 +150,7 @@ async function main() {
       await clica('#ativos [data-tirar-opcao="aberto"]');
       await abreFiltrar(); await clica('#fEntrega'); await fechaFiltrar();
       c = await conta();
-      checa(aparelho + ': faz entrega', c.lista === 10, c.resumo);
+      checa(aparelho + ': faz entrega', c.lista === 11, c.resumo);
       await clica('#ativos [data-tirar-opcao="entrega"]');
       await abreFiltrar(); await clica('#fPerto');
       for (let i = 0; i < 25 && !(await js('FILTRO.perto')); i++) await espera(200);

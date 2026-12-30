@@ -128,7 +128,7 @@ tem-aqui/
     nova-cidade.js            cria uma cidade nova (código do IBGE, centro do mapa, pasta e lista)
     testar-nova-cidade.js     testa a criação de cidade numa cópia e abre a cidade nova no site da cópia
     posicao-por-endereco.js   acha a posição de cada lugar pelo endereço (cadastro de endereços do Censo 2022 do IBGE)
-    dados-de-teste/lugares-ficticios.json   22 lugares fictícios (1 por categoria) usados só nos testes
+    dados-de-teste/lugares-ficticios.json   23 lugares fictícios (1 por categoria) usados só nos testes
     carimbar-versao.js        põe a versão de cada .js/.css no index.html e gera versao.json (versão do site)
     testar-atualizacao.js     testa a atualização automática com o cache de 10 min do GitHub Pages simulado
     edge.js                   abre o Edge invisível para os testes
@@ -141,7 +141,7 @@ Planejado: `manifest.json` e `sw.js` (etapa 4) e `ferramentas/importar-osm.js` (
 - Abrir: `node ferramentas/servidor-local.js` e entrar em http://localhost:8080/ (em `localhost` o navegador libera o GPS, como no HTTPS).
 - Ver a página em outra hora: acrescentar `?agora=2026-12-28T10:00` no endereço (muda só o cálculo de "aberto agora").
 - Testes do horário: `node ferramentas/testar-horario.js` (24 casos: dias, intervalos, meia-noite, 24/7, feriado, formatos não suportados).
-- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 42 verificações no computador e 42 no celular: lugares no mapa e na lista, busca sem acento, painéis Categorias e Filtrar, várias categorias, linha "Filtrando por" com ✕ e Limpar tudo, ordem da lista (abertos primeiro, A–Z, mais perto, lembrada), aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque, atalhos e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com os 22 lugares fictícios e uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado (com os lugares reais: confere quantidade, painéis, a marcação "a confirmar" e erros no console).
+- Teste da página: `node ferramentas/testar-pagina.js [pasta-dos-prints]` (Microsoft Edge invisível; 42 verificações no computador e 42 no celular: lugares no mapa e na lista, busca sem acento, painéis Categorias e Filtrar, várias categorias, linha "Filtrando por" com ✕ e Limpar tudo, ordem da lista (abertos primeiro, A–Z, mais perto, lembrada), aberto agora, faz entrega, perto de mim com GPS simulado, balão do mapa, escolha da cidade, arrastar categorias com mouse e com toque, atalhos e a ordem lembrada, erros no console). O teste local roda numa **cópia temporária** com os 23 lugares fictícios e uma 2ª cidade fictícia ("Cidade Teste") para testar a troca de cidade; o projeto não é alterado. Com `--url https://temaqui2026.github.io/tem-aqui/` testa o site publicado (com os lugares reais: confere quantidade, painéis, a marcação "a confirmar" e erros no console).
 - Depois de mudar qualquer `.js`/`.css`/`index.html`: `node ferramentas/carimbar-versao.js`. O GitHub Pages manda o navegador guardar os arquivos por 10 minutos (`Cache-Control: max-age=600`, medido). Com a versão no endereço de cada arquivo, o navegador nunca junta arquivo novo com antigo; e a página compara a sua versão com `versao.json` ao abrir e, se estiver velha, se atualiza sozinha (busca o `index.html` direto no servidor e recarrega, no máximo 1 vez por versão).
 - Teste da atualização: `node ferramentas/testar-atualizacao.js` (servidor local com o mesmo cache de 10 min; 4 casos: sem a melhoria o erro de arquivo renomeado aparece; com ela a página se atualiza sozinha; texto novo aparece já na 1ª abertura; arquivo que sumiu de verdade mostra o erro sem ficar recarregando).
 - Antes de publicar: `node ferramentas/verificar-publico.js` (também confere se as versões do index.html estão em dia) (para se achar e-mail, CPF, token, caminho de pasta ou palavra da lista proibida, que fica fora do repositório).
@@ -173,7 +173,7 @@ Um item de `lugares.json` (exemplo fictício; os lugares de exemplo têm `"fonte
 
 ## Categorias
 
-Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de atividade (CNAE) correspondente, para as importações saberem onde encaixar cada lugar. Lista atual (22; códigos conferidos na wiki do OpenStreetMap e na busca de CNAE do IBGE):
+Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de atividade (CNAE) correspondente, para as importações saberem onde encaixar cada lugar. Lista atual (23; códigos conferidos na wiki do OpenStreetMap e na busca de CNAE do IBGE):
 
 | Categoria | OpenStreetMap | CNAE |
 |---|---|---|
@@ -189,6 +189,7 @@ Cada categoria tem um ícone, o equivalente no OpenStreetMap e o código de ativ
 | Posto de combustível | `amenity=fuel` | 4731-8/00 |
 | Restaurante | `amenity=restaurant` | 5611-2/01 |
 | Lanchonete / bar | `amenity=fast_food`, `amenity=bar` | 5611-2/03, 5611-2/04, 5611-2/05 |
+| Pizzaria | `amenity=restaurant` ou `amenity=fast_food` + `cuisine=pizza` | 5611-2/01 ("pizzaria com serviço completo") |
 | Material de construção | `shop=hardware`, `shop=doityourself` | 4744-0/01, 4744-0/03, 4744-0/05, 4744-0/99, 4742-3/00 |
 | Salão / barbearia | `shop=hairdresser` | 9602-5/01, 9602-5/02 |
 | Salão de unhas | `shop=beauty` + `beauty=nails` | 9602-5/01 (desde a CNAE 2.2, "Cabeleireiros, manicure e pedicure"; o mesmo código do salão) |
