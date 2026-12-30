@@ -36,6 +36,7 @@ function htmlResumo(lugar, estado, noMapa) {
     '<div class="botoes">' + botoes + '</div>' +
     (lugar.posicaoAproximada ? '<div class="linha sutil">📍 Posição no mapa aproximada</div>' : '') +
     (noMapa ? '' : lugar.fonte === 'exemplo' ? '<div class="linha exemplo">Lugar fictício de exemplo</div>'
+      : lugar.fonte === 'cadastro' && lugar.conferido ? '<div class="linha exemplo">Conferido em ' + lugar.conferido.split('-').reverse().join('/') + '</div>'
       : FONTE_TEXTO[lugar.fonte] ? '<div class="linha exemplo">Dados de fonte pública (' + FONTE_TEXTO[lugar.fonte] + (lugar.fonteUrl ? ', <a href="' + esc(lugar.fonteUrl) + '" target="_blank" rel="noopener">ver fonte</a>' : '') + '), a confirmar</div>' : '') +
     '</div>';
 }
