@@ -6,7 +6,7 @@
 // descricao anotada pelo recenseador nao e' copiada (as vezes tem nome de pessoa).
 // Numero exato encontrado -> posicao exata (tira "posicaoAproximada"). Sem o numero -> melhora a posicao, mas continua aproximada.
 // Fonte: https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/
-const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib');
+const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const GRAVAR = args.includes('--gravar');
@@ -14,43 +14,7 @@ const idCidade = args.find(a => !a.startsWith('--')) || JSON.parse(fs.readFileSy
 const pastaCidade = path.join(RAIZ, 'cidades', idCidade);
 const cidade = JSON.parse(fs.readFileSync(path.join(pastaCidade, 'cidade.json'), 'utf8'));
 const arqLugares = path.join(pastaCidade, 'lugares.json');
-const UF_CODIGO = { RO: 11, AC: 12, AM: 13, RR: 14, PA: 15, AP: 16, TO: 17, MA: 21, PI: 22, CE: 23, RN: 24, PB: 25, PE: 26, AL: 27, SE: 28, BA: 29, MG: 31, ES: 32, RJ: 33, SP: 35, PR: 41, SC: 42, RS: 43, MS: 50, MT: 51, GO: 52, DF: 53 };
-const normal = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-const TIPOS = /^(RUA|R|AVENIDA|AV|PRACA|PCA|PC|TRAVESSA|TV|ALAMEDA|AL|ESTRADA|RODOVIA|LARGO)\s+/;
-const TITULOS = /\b(DOUTOR|DR|PADRE|PE|PROFESSOR|PROF|MONSENHOR|MONS|CORONEL|CEL|PRESIDENTE|PAPA|SAO|SANTA|DONA|VEREADOR|PREFEITO)\b/g;
-const nomeRua = s => normal(s).replace(TIPOS, '').replace(TITULOS, ' ').replace(/\s+/g, ' ').trim();
-
-// le um .zip de um arquivo so' (o do IBGE) sem programas extras
-function abrirZip(buf) {
-  const fim = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  const inicioCentral = buf.readUInt32LE(fim + 16);
-  const metodo = buf.readUInt16LE(inicioCentral + 10), tamanho = buf.readUInt32LE(inicioCentral + 20), local = buf.readUInt32LE(inicioCentral + 42);
-  const dados = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-  const bruto = buf.subarray(dados, dados + tamanho);
-  return metodo === 8 ? zlib.inflateRawSync(bruto) : bruto;
-}
-
-async function enderecosDaCidade() {
-  const uf = UF_CODIGO[cidade.uf];
-  const pasta = path.join(os.tmpdir(), 'tem-aqui-cnefe');
-  fs.mkdirSync(pasta, { recursive: true });
-  const arq = path.join(pasta, cidade.ibge + '.zip');
-  if (!fs.existsSync(arq)) {
-    const base = 'https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/' + uf + '_' + cidade.uf + '/';
-    const indice = await (await fetch(base)).text();
-    const nome = (indice.match(new RegExp('href="(' + cidade.ibge + '_[^"]+\\.zip)"')) || [])[1];
-    if (!nome) throw new Error('arquivo do IBGE da cidade ' + cidade.ibge + ' não encontrado em ' + base);
-    fs.writeFileSync(arq, Buffer.from(await (await fetch(base + nome)).arrayBuffer()));
-  }
-  const linhas = abrirZip(fs.readFileSync(arq)).toString('latin1').split(/\r?\n/);
-  const cab = linhas[0].split(';'), col = n => cab.indexOf(n);
-  return linhas.slice(1).filter(Boolean).map(l => l.split(';')).map(c => ({
-    rua: nomeRua(c[col('NOM_TITULO_SEGLOGR')] + ' ' + c[col('NOM_SEGLOGR')]),
-    numero: /^\d+$/.test(c[col('NUM_ENDERECO')]) ? +c[col('NUM_ENDERECO')] : null,
-    lat: +c[col('LATITUDE')], lng: +c[col('LONGITUDE')],
-    estab: c[col('COD_ESPECIE')] === '6', descricao: normal(c[col('DSC_ESTABELECIMENTO')]),
-  }));
-}
+const { enderecosDaCidade, normal, nomeRua } = require('./cnefe.js');
 
 function acharPosicao(lugar, enderecos) {
   const m = String(lugar.endereco || '').match(/^(.*?),\s*(\d+)/);
@@ -73,7 +37,7 @@ function acharPosicao(lugar, enderecos) {
 }
 
 (async () => {
-  const enderecos = await enderecosDaCidade();
+  const enderecos = await enderecosDaCidade(cidade);
   const lugares = JSON.parse(fs.readFileSync(arqLugares, 'utf8'));
   const metros = (a, b, c, d) => Math.round(Math.hypot((a - c) * 111320, (b - d) * 111320 * Math.cos(a * Math.PI / 180)));
   let mudou = 0;
