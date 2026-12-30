@@ -1,5 +1,6 @@
 // Mapa (Leaflet + OpenStreetMap): um icone por lugar, na cor e com o emoji da categoria
-let mapa, camadaLugares, marcadorEu;
+let mapa, camadaLugares, camadaSimples, camadaAgrupada, marcadorEu;
+const AGRUPAR_A_PARTIR = 60;   // com poucos lugares, cada um aparece com o seu pino; com muitos, os proximos viram um circulo com o numero
 const marcadores = {};   // id do lugar -> marcador
 
 function iniciarMapa(cidade) {
@@ -8,8 +9,10 @@ function iniciarMapa(cidade) {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapa);
-  // pinos proximos viram um circulo com o numero (Leaflet.markercluster); de perto (zoom 18) aparecem todos
-  camadaLugares = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 45, disableClusteringAtZoom: 18, showCoverageOnHover: false, spiderfyOnMaxZoom: false }) : L.layerGroup()).addTo(mapa);
+  // agrupamento (Leaflet.markercluster): de perto (zoom 18) aparecem todos
+  camadaSimples = L.layerGroup();
+  camadaAgrupada = L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 45, disableClusteringAtZoom: 18, showCoverageOnHover: false, spiderfyOnMaxZoom: false }) : camadaSimples;
+  camadaLugares = camadaSimples.addTo(mapa);
 }
 
 function irParaCidade(cidade) {
@@ -28,6 +31,8 @@ function iconeCategoria(cat, aberto) {
 // mostra so' os lugares da lista atual
 function desenharMarcadores(itens) {
   camadaLugares.clearLayers();
+  const usar = itens.length >= AGRUPAR_A_PARTIR ? camadaAgrupada : camadaSimples;
+  if (usar !== camadaLugares) { mapa.removeLayer(camadaLugares); camadaLugares = usar.addTo(mapa); camadaLugares.clearLayers(); }
   for (const k in marcadores) delete marcadores[k];
   const novos = [];
   for (const { lugar, estado } of itens) {

@@ -70,14 +70,24 @@ async function main() {
       await cdp('Emulation.setGeolocationOverride', { latitude: -23.1345, longitude: -49.0546, accuracy: 10 });
       await cdp('Page.navigate', { url: base + '?agora=2026-12-28T10:00' });
       for (let i = 0; i < 50 && !(await js('window.temAquiPronto === true').catch(() => false)); i++) await espera(200);
-      const total = await js('DADOS.lugares.length');
+      const total = await js('DADOS.lugares.filter(l => l.generico !== true).length');   // ao abrir: so' os com nome
       let c = await conta();
-      checa(aparelho + ': abre com todos os lugares', c.lista === total && c.pinos === total, c.lista + ' na lista, ' + c.pinos + ' no mapa, ' + total + ' cadastrados');
+      checa(aparelho + ': abre com todos os lugares com nome', c.lista === total && c.pinos === total, c.lista + ' na lista, ' + c.pinos + ' no mapa, ' + total + ' com nome');
       checa(aparelho + ': nome da cidade no topo', (await js('document.getElementById("nomeCidade").textContent')).startsWith('Arandu/SP'));
       if (URL_SITE) {
         // site publicado: tem os lugares reais, entao confere so' o que nao depende deles
-        const publicados = (await (await fetch(base + 'cidades/arandu-sp/lugares.json', { cache: 'no-store' })).json()).length;
-        checa(aparelho + ': site publicado mostra todos os lugares cadastrados', c.lista === publicados && c.pinos === publicados, c.lista + ' de ' + publicados);
+        const todos = await (await fetch(base + 'cidades/arandu-sp/lugares.json', { cache: 'no-store' })).json();
+        const comNome = todos.filter(l => l.generico !== true).length;
+        checa(aparelho + ': ao abrir mostra só os lugares com nome (lista e mapa)', c.lista === comNome && c.pinos === comNome && (await js('document.getElementById("contagem").textContent')).includes('com nome'), c.lista + ' de ' + todos.length + ' (' + comNome + ' com nome)');
+        if (comNome < todos.length) {
+          await clica('#alternarGenericos');
+          c = await conta();
+          checa(aparelho + ': "Mostrar também os sem nome" mostra todos', c.lista === todos.length && c.pinos === todos.length, c.lista + ' de ' + todos.length);
+          if (todos.length >= 60) checa(aparelho + ': com muitos lugares, os pinos próximos viram um círculo com o número', await js('(() => { const g = [...document.querySelectorAll(".marker-cluster")]; const soma = g.reduce((s, e) => s + Number(e.textContent), 0); return g.length > 0 && soma > 1 && document.querySelectorAll(".leaflet-marker-icon.pino").length < camadaLugares.getLayers().length; })()'), await js('document.querySelectorAll(".marker-cluster").length + " grupos"'));
+          await clica('#alternarGenericos');
+          c = await conta();
+          checa(aparelho + ': "Esconder" volta a mostrar só os com nome', c.lista === comNome, c.lista + '');
+        }
         await clica('#abrirCategorias');
         checa(aparelho + ': painel Categorias abre', (await js('document.getElementById("painelCategorias").open')) && (await js('document.querySelectorAll("#categorias [data-cat]").length')) === DADOS_CATEGORIAS);
         await clica('#painelCategorias .botao-ver');
@@ -92,7 +102,7 @@ async function main() {
         continue;
       }
       await print(aparelho + '-1-inicio');
-      if (!URL_SITE) checa(aparelho + ': pinos próximos agrupados num círculo com o número', await js('(() => { const g = [...document.querySelectorAll(".marker-cluster")]; const soma = g.reduce((s, e) => s + Number(e.textContent), 0); return g.length > 0 && soma + document.querySelectorAll(".leaflet-marker-icon.pino").length === camadaLugares.getLayers().length; })()'), await js('document.querySelectorAll(".marker-cluster").length + " grupos"'));
+      if (!URL_SITE) checa(aparelho + ': com poucos lugares cada um tem o seu pino (sem agrupar)', (await js('document.querySelectorAll(".marker-cluster").length')) === 0 && (await js('document.querySelectorAll(".leaflet-marker-icon.pino").length')) === total);
       for (const [busca, esperado] of [['remedio', 'exemplo-farmacia'], ['PÃO', 'exemplo-padaria'], ['carne', 'exemplo-acougue'], ['verdura', 'exemplo-hortifruti'], ['gasolina', 'exemplo-posto']]) {
         await digita(busca);
         const ids = await js('[...document.querySelectorAll(".item")].map(e => e.dataset.id)');

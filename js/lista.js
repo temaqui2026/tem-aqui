@@ -44,10 +44,13 @@ function htmlResumo(lugar, estado, noMapa) {
 
 function desenharLista(itens) {
   const ul = document.getElementById('lista');
-  const total = DADOS.lugares.length;
-  document.getElementById('contagem').textContent = itens.length === total
-    ? total + (total === 1 ? ' lugar' : ' lugares')
-    : itens.length + ' de ' + total + ' lugares';
+  const genericos = DADOS.lugares.filter(l => l.generico === true).length;
+  const total = DADOS.lugares.length - (FILTRO.mostrarGenericos ? 0 : genericos);
+  const plural = n => n + (n === 1 ? ' lugar' : ' lugares');
+  document.getElementById('contagem').textContent = (itens.length === total ? plural(total) : itens.length + ' de ' + plural(total)) + (genericos && !FILTRO.mostrarGenericos ? ' com nome' : '');
+  const botaoGen = document.getElementById('alternarGenericos');
+  botaoGen.hidden = !genericos;
+  botaoGen.textContent = FILTRO.mostrarGenericos ? 'Esconder os ' + genericos + ' sem nome' : 'Mostrar também ' + genericos + ' sem nome';
   if (!itens.length) {
     ul.innerHTML = '<li class="vazio">Nada encontrado com essa busca e esses filtros.</li>';
     return;

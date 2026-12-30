@@ -40,6 +40,7 @@ function pedirLocalizacao(idadeMaxima = 60000) {
   montarCategorias();
   ligarCategorias();
   ligarFiltros();
+  document.getElementById('alternarGenericos').addEventListener('click', () => { FILTRO.mostrarGenericos = !FILTRO.mostrarGenericos; montarCategorias(); atualizar(); });
   ligarEscolhaCidade();
 
   const campo = document.getElementById('campoBusca');

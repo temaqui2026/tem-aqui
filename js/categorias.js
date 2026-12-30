@@ -19,7 +19,7 @@ function salvarOrdem() {
 // todas as categorias aparecem, com a quantidade de lugares de cada uma
 function montarCategorias() {
   const qtd = {};
-  for (const l of DADOS.lugares) qtd[l.categoria] = (qtd[l.categoria] || 0) + 1;
+  for (const l of DADOS.lugares) if (FILTRO.mostrarGenericos || l.generico !== true) qtd[l.categoria] = (qtd[l.categoria] || 0) + 1;
   document.getElementById('categorias').innerHTML = ordemCategorias().map(c =>
     '<button type="button" class="cat' + (qtd[c.id] ? '' : ' vazia') + '" data-cat="' + esc(c.id) + '" aria-pressed="' + FILTRO.categorias.has(c.id) + '">' +
     '<span class="ic">' + esc(c.icone) + '</span><span class="nome">' + esc(c.nome) + '</span><span class="qtd">' + (qtd[c.id] || 0) + '</span></button>').join('');
